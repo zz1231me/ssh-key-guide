@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SSH 공개키 가이드</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="macOS · Linux · Windows에서 SSH 공개키를 만들고, 서버에 등록하고, 안전하게 관리하는 방법을 초보자도 따라 할 수 있게 정리한 가이드">
+<meta name="description" content="macOS · Linux · Windows에서 SSH 공개키를 만들고, 서버에 등록하고, 안전하게 관리하는 방법을 그림과 명령어로 처음부터 정리한 가이드">
 <meta property="og:title" content="SSH 공개키 가이드">
-<meta property="og:description" content="키 생성부터 등록, 보안 강화, 삭제, 트러블슈팅까지 한 번에">
+<meta property="og:description" content="키 생성 · 등록 · 보안 강화 · 키 관리 · 문제 해결까지, 실제 실행으로 검증한 명령어와 그림으로 정리">
 <meta property="og:type" content="article">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b8a7d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,6 +51,8 @@
     --code-hl: #7fdccf;
     --code-note: #ffd27a;
     --code-bad: #ff8f8f;
+    --code-good: #8fe3b4;
+    --code-blue: #9cc0ff;
     --code-line: #2a3242;
     --shadow: 0 1px 2px rgba(20,26,36,.05), 0 2px 10px rgba(20,26,36,.04);
     --font-body: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
@@ -178,9 +180,11 @@
   .eyebrow { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 600; letter-spacing: .06em; color: var(--accent); margin-bottom: .75rem; }
   .hero h1 { font-size: clamp(1.8rem, 5.5vw, 2.6rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 .75rem; text-wrap: balance; }
   .lede { color: var(--fg2); font-size: 1.05rem; max-width: 58ch; margin: 0; }
-  .meta { color: var(--fg3); font-size: .82rem; margin-top: .9rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: .35rem .9rem; color: var(--fg3); font-size: .82rem; margin-top: .9rem; }
+  .meta span { display: inline-flex; align-items: center; gap: .3rem; }
+  .meta .ic { color: var(--ok); }
 
-  .route { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin-top: 1.75rem; counter-reset: route; }
+  .route { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin-top: 1.75rem; }
   .route-step { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: .85rem 1rem; box-shadow: var(--shadow); }
   .route-step .rs-k { font-size: .72rem; font-weight: 600; letter-spacing: .05em; color: var(--fg3); }
   .route-step .rs-t { font-weight: 600; font-size: .98rem; margin: .1rem 0; }
@@ -204,7 +208,7 @@
   .btn-ghost:hover { color: var(--fg); border-color: var(--fg3); }
 
   /* ── TOC ── */
-  .toc { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 1rem 1.1rem; box-shadow: var(--shadow); }
+  .toc { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 1rem 1.1rem; box-shadow: var(--shadow); scroll-margin-top: 1rem; }
   .toc-h { font-size: .72rem; font-weight: 600; letter-spacing: .08em; color: var(--fg3); margin-bottom: .4rem; }
   .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .05rem; }
   .toc li { margin: 0; }
@@ -216,15 +220,20 @@
   @media (max-width: 1079px) { .toc ol { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .5rem; } }
   @media (max-width: 480px) { .toc ol { grid-template-columns: minmax(0, 1fr); } }
 
+  .totop { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 20; display: inline-flex; align-items: center; gap: .35rem; font: 600 .8rem var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: .5rem .9rem; box-shadow: 0 4px 16px rgba(0,0,0,.12); cursor: pointer; }
+  .totop:hover { border-color: var(--accent); color: var(--accent); }
+  .totop .ic { transform: rotate(-90deg); }
+
   /* ── Sections ── */
   .sec { margin-bottom: 3.75rem; scroll-margin-top: 1.25rem; }
   .sec-k { font: 600 .74rem var(--font-mono); color: var(--accent); letter-spacing: .04em; }
   .sec h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.3; margin: .15rem 0 .4rem; text-wrap: balance; }
   .sec-d { color: var(--fg2); margin: 0 0 1.5rem; max-width: 62ch; }
-  .sec h3 { font-size: 1.12rem; font-weight: 700; margin: 2.25rem 0 .6rem; display: flex; align-items: center; gap: .45rem; scroll-margin-top: 1.25rem; }
+  .sec h3 { font-size: 1.12rem; font-weight: 700; margin: 2.4rem 0 .6rem; display: flex; align-items: center; gap: .45rem; scroll-margin-top: 1.25rem; }
   .sec h3 .ic { color: var(--accent); }
-  .sec h4 { font-size: .98rem; font-weight: 600; margin: 1.4rem 0 .4rem; }
-  .opt { font: 600 .68rem var(--font-body); letter-spacing: .03em; color: var(--fg3); border: 1px solid var(--border); border-radius: 4px; padding: .05rem .4rem; }
+  .sec h4 { font-size: .98rem; font-weight: 600; margin: 1.5rem 0 .4rem; scroll-margin-top: 1.25rem; }
+  .opt { display: inline-block; font: 600 .68rem/1.5 var(--font-body); letter-spacing: .03em; color: var(--fg3); border: 1px solid var(--border); border-radius: 4px; padding: 0 .4rem; vertical-align: .15em; }
+  .fig-cap { font-size: .8rem; color: var(--fg3); margin: .4rem 0 0; text-align: center; }
 
   /* ── Inline code & placeholders ── */
   :not(pre) > code { font-size: .86em; background: var(--inset); border: 1px solid var(--border2); padding: .08em .38em; border-radius: 4px; color: var(--fg); overflow-wrap: anywhere; }
@@ -243,16 +252,15 @@
   /* ── Code blocks ── */
   .cb { background: var(--code-bg); border-radius: var(--r); margin: .75rem 0; overflow: hidden; border: 1px solid var(--code-line); }
   .cb-h { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; padding: .45rem .55rem .45rem .75rem; background: var(--code-bar); border-bottom: 1px solid var(--code-line); }
-  .cb-h .chip.local { color: #9cc0ff; background: rgba(90,140,230,.16); }
+  .cb-h .chip.local { color: var(--code-blue); background: rgba(90,140,230,.16); }
   .cb-h .chip.server { color: #ffc27e; background: rgba(240,160,80,.15); }
   .cb-h .chip.os { color: #b6bfd0; background: rgba(255,255,255,.06); }
   .copy { margin-left: auto; display: inline-flex; align-items: center; gap: .3rem; font: 500 .74rem var(--font-body); color: #c9d1df; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 6px; padding: .2rem .6rem; cursor: pointer; }
   .copy:hover { background: rgba(255,255,255,.12); color: #fff; }
-  .copy.done { color: #7fdccf; border-color: rgba(127,220,207,.4); }
+  .copy.done { color: var(--code-hl); border-color: rgba(127,220,207,.4); }
   .cb pre { margin: 0; padding: .9rem 1rem 1rem; overflow-x: auto; color: var(--code-fg); font-size: .82rem; line-height: 1.7; tab-size: 4; }
   .cb pre code { white-space: pre; }
   .cb .c { color: var(--code-dim); }
-  .cb .k { color: var(--code-hl); }
 
   /* ── Terminal mock ── */
   .term { background: var(--code-bg); border: 1px solid var(--code-line); border-radius: var(--r); overflow: hidden; margin: .9rem 0; }
@@ -265,10 +273,13 @@
   .tl.o { color: #aab3c5; }
   .tl.dim { color: var(--code-dim); }
   .tl.bad { color: var(--code-bad); }
-  .tl.good { color: #8fe3b4; }
+  .tl.good { color: var(--code-good); }
+  .tl.art { color: var(--code-dim); white-space: pre; word-break: normal; line-height: 1.25; font-size: .74rem; }
   .tl.mark { background: rgba(255,120,120,.1); box-shadow: inset 3px 0 0 var(--code-bad); margin: 0 -1rem; padding: 0 1rem; }
+  .tl.markok { background: rgba(120,230,170,.08); box-shadow: inset 3px 0 0 var(--code-good); margin: 0 -1rem; padding: 0 1rem; }
   .tag-n { display: inline-block; font: 600 .7rem/1.6 var(--font-body); color: #1a1405; background: var(--code-note); border-radius: 4px; padding: 0 .4rem; margin-left: .35rem; white-space: nowrap; word-break: keep-all; }
   .tag-n.red { background: var(--code-bad); color: #2a0a0a; }
+  .tag-n.green { background: var(--code-good); color: #062414; }
   .legend { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .35rem; font-size: .88rem; color: var(--fg2); }
   .legend li { display: flex; gap: .55rem; align-items: baseline; margin: 0; }
   .legend .tag-n { margin: 0; flex-shrink: 0; }
@@ -287,6 +298,7 @@
   .key { display: inline-flex; align-items: center; gap: .3rem; font: 600 .74rem/1.5 var(--font-body); padding: .15rem .5rem; border-radius: 5px; }
   .key.priv { color: var(--danger); background: var(--danger-bg); }
   .key.pub { color: var(--accent); background: var(--accent-soft); }
+  .key.host { color: var(--server); background: var(--server-soft); }
   .arrow { flex: 0 0 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; color: var(--accent); text-align: center; }
   .arrow .ic { font-size: 1.4rem; }
   .arrow span { font-size: .72rem; font-weight: 600; line-height: 1.35; color: var(--fg2); }
@@ -296,22 +308,113 @@
     .arrow .ic { transform: rotate(90deg); font-size: 1.2rem; }
   }
 
-  /* ── Concept cards ── */
+  /* ── Cards ── */
   .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 1.25rem 0; }
   @media (max-width: 560px) { .pair { grid-template-columns: minmax(0, 1fr); } }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 1rem 1.15rem; box-shadow: var(--shadow); }
-  .card-h { display: flex; align-items: center; gap: .5rem; font-weight: 700; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 1rem 1.15rem; box-shadow: var(--shadow); min-width: 0; }
+  .card-h { display: flex; align-items: center; gap: .5rem; font-weight: 700; flex-wrap: wrap; }
   .card-h small { font-weight: 500; color: var(--fg3); font-size: .78rem; }
   .card.priv .card-h .ic { color: var(--danger); }
   .card.pub .card-h .ic { color: var(--accent); }
+  .card.hostk .card-h .ic { color: var(--server); }
   .card p { font-size: .88rem; color: var(--fg2); margin: .45rem 0 0; }
   .card .rule { display: flex; gap: .4rem; align-items: baseline; font-size: .82rem; font-weight: 600; margin-top: .55rem; }
   .card.priv .rule { color: var(--danger); }
   .card.pub .rule { color: var(--ok); }
+  .dir-line { display: flex; align-items: center; gap: .4rem; font-size: .8rem; font-weight: 600; margin-top: .6rem; padding: .4rem .6rem; border-radius: 6px; background: var(--inset); color: var(--fg2); flex-wrap: wrap; }
+  .dir-line .ic { color: var(--fg3); }
 
-  .how { counter-reset: how; list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: .5rem; }
-  .how li { counter-increment: how; display: flex; gap: .75rem; align-items: baseline; margin: 0; background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; padding: .6rem .85rem; font-size: .9rem; }
-  .how li::before { content: counter(how); font: 600 .75rem var(--font-mono); color: var(--accent); background: var(--accent-soft); border-radius: 50%; width: 1.5rem; height: 1.5rem; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+  /* ── Sequence diagram ── */
+  .seq { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 1rem 0 1rem; margin: 1.25rem 0; box-shadow: var(--shadow); }
+  .seq-head { display: flex; justify-content: space-between; padding: 0 4%; margin-bottom: .35rem; }
+  .lane { width: 20%; display: flex; flex-direction: column; align-items: center; gap: .15rem; font-size: .8rem; font-weight: 700; text-align: center; line-height: 1.3; }
+  .lane .ic { font-size: 1.35rem; }
+  .lane.l .ic { color: var(--local); }
+  .lane.r .ic { color: var(--server); }
+  .seq::before, .seq::after { content: ""; position: absolute; top: 4.1rem; bottom: 1rem; border-left: 2px dashed var(--border); }
+  .seq::before { left: 14%; }
+  .seq::after { right: 14%; }
+  .sq { --c: var(--accent); position: relative; margin: 0 14%; padding: .45rem .8rem 1.05rem; text-align: center; }
+  .sq.host { --c: var(--server); }
+  .sq-t { font-weight: 600; font-size: .86rem; line-height: 1.4; }
+  .sq-n { display: inline-flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--c); color: var(--accent-ink); font: 700 .68rem var(--font-mono); margin-right: .3rem; vertical-align: .1em; }
+  .sq-d { font-size: .76rem; color: var(--fg2); line-height: 1.45; margin-top: .1rem; }
+  .sq .ln { position: absolute; left: 0; right: 0; bottom: .4rem; height: 2px; background: var(--c); }
+  .sq .ln::before, .sq .ln::after { content: ""; position: absolute; top: -4px; border: 5px solid transparent; }
+  .sq.l2r .ln::after, .sq.both .ln::after { right: -2px; border-left: 8px solid var(--c); border-right: 0; }
+  .sq.r2l .ln::before, .sq.both .ln::before { left: -2px; border-right: 8px solid var(--c); border-left: 0; }
+  .sq.self { margin-left: 40%; margin-right: 4%; padding: .5rem .7rem; background: var(--inset); border: 1px dashed var(--border); border-radius: 8px; margin-top: .2rem; margin-bottom: .6rem; z-index: 1; }
+  .sq.self.lside { margin-left: 4%; margin-right: 40%; }
+  @media (max-width: 560px) { .sq.self { margin-left: 24%; } .sq { padding-left: .4rem; padding-right: .4rem; } }
+  .seq-legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; justify-content: center; font-size: .76rem; color: var(--fg2); margin-top: .35rem; padding: 0 1rem; }
+  .seq-legend span { display: inline-flex; align-items: center; gap: .35rem; }
+  .seq-legend i { width: 18px; height: 2px; display: inline-block; }
+
+  /* ── Folder tree ── */
+  .trees { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 1.25rem 0; }
+  @media (max-width: 600px) { .trees { grid-template-columns: minmax(0, 1fr); } }
+  .tree { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: .9rem 1rem; box-shadow: var(--shadow); min-width: 0; }
+  .tree-h { display: flex; align-items: center; gap: .45rem; font-weight: 700; font-size: .92rem; margin-bottom: .5rem; }
+  .tree.local .tree-h .ic { color: var(--local); }
+  .tree.server .tree-h .ic { color: var(--server); }
+  .tree ul { list-style: none; margin: 0; padding: 0; }
+  .tree ul ul { margin-left: .55rem; padding-left: .9rem; border-left: 1.5px solid var(--border); }
+  .tree li { margin: 0; padding: .28rem 0; position: relative; }
+  .tree ul ul > li::before { content: ""; position: absolute; left: -.9rem; top: 1rem; width: .65rem; border-top: 1.5px solid var(--border); }
+  .tf { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .45rem; }
+  .tf code { font-size: .8rem; font-weight: 600; }
+  .tf .priv-f { color: var(--danger); }
+  .tf .pub-f { color: var(--accent); }
+  .perm { font: 600 .68rem/1.5 var(--font-mono); color: var(--fg2); background: var(--inset); border-radius: 4px; padding: 0 .35rem; }
+  .td { display: block; font-size: .76rem; color: var(--fg3); line-height: 1.45; }
+
+  /* ── Public key anatomy ── */
+  .anat { background: var(--code-bg); border: 1px solid var(--code-line); border-radius: var(--r); padding: 1rem; margin: 1rem 0; }
+  .anat-line { font: .8rem/2 var(--font-mono); color: var(--code-fg); word-break: break-all; }
+  .anat-line span { border-bottom: 3px solid; padding-bottom: 1px; }
+  .anat-line .a1 { border-color: var(--code-blue); color: var(--code-blue); }
+  .anat-line .a2 { border-color: #6a7488; }
+  .anat-line .a3 { border-color: var(--code-note); color: var(--code-note); }
+  .anat-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin-top: .9rem; }
+  @media (max-width: 560px) { .anat-keys { grid-template-columns: minmax(0, 1fr); } }
+  .anat-k { border-top: 3px solid; padding-top: .4rem; font-size: .78rem; color: #aab3c5; line-height: 1.5; }
+  .anat-k b { display: block; color: var(--code-fg); font-size: .82rem; }
+  .anat-k.k1 { border-color: var(--code-blue); }
+  .anat-k.k2 { border-color: #6a7488; }
+  .anat-k.k3 { border-color: var(--code-note); }
+
+  /* ── Config order ── */
+  .order { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; margin: 1rem 0; box-shadow: var(--shadow); }
+  .ord-h { font: 600 .78rem var(--font-mono); color: var(--fg2); background: var(--inset); padding: .55rem .9rem; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+  .ord-row { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; gap: .2rem .75rem; align-items: center; padding: .6rem .9rem; border-bottom: 1px solid var(--border2); font-size: .84rem; }
+  .ord-row:last-child { border-bottom: none; }
+  .ord-n { font: 600 .74rem var(--font-mono); color: var(--fg3); }
+  .ord-f code { font-weight: 600; }
+  .ord-f span { display: block; font: .76rem var(--font-mono); color: var(--fg2); }
+  .ord-tag { font: 600 .72rem var(--font-body); padding: .1rem .5rem; border-radius: 5px; white-space: nowrap; }
+  .ord-row.win { background: var(--ok-bg); }
+  .ord-row.win .ord-tag { color: var(--ok); background: var(--surface); border: 1px solid var(--ok-bd); }
+  .ord-row.lose .ord-f { opacity: .65; }
+  .ord-row.lose .ord-f span { text-decoration: line-through; }
+  .ord-row.lose .ord-tag { color: var(--fg3); background: var(--inset); }
+
+  /* ── Diagnosis flow ── */
+  .diag { margin: 1.25rem 0; display: grid; gap: .4rem; }
+  .diag-start { display: flex; align-items: center; gap: .6rem; background: var(--code-bg); color: var(--code-fg); border-radius: var(--r); padding: .75rem 1rem; font: .82rem/1.5 var(--font-mono); }
+  .diag-start .ic { color: var(--code-hl); font-size: 1.1rem; }
+  .diag-start b { font-family: var(--font-body); font-weight: 600; color: #fff; }
+  .diag-down { display: flex; justify-content: center; color: var(--fg3); }
+  .diag-down .ic { transform: rotate(90deg); font-size: 1.1rem; }
+  .stage { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: .8rem .9rem .9rem; box-shadow: var(--shadow); }
+  .stage-h { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; font-weight: 700; font-size: .9rem; margin-bottom: .55rem; }
+  .stage-h small { font-weight: 500; color: var(--fg3); font-size: .78rem; }
+  .stage-k { font: 600 .7rem var(--font-mono); color: var(--accent-ink); background: var(--accent); border-radius: 4px; padding: .05rem .4rem; }
+  .sym-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .45rem; }
+  .sym { display: block; text-decoration: none; color: var(--fg); background: var(--inset); border: 1px solid var(--border2); border-radius: 8px; padding: .55rem .7rem; }
+  .sym:hover { border-color: var(--accent); color: var(--fg); }
+  .sym code { display: block; background: none; border: 0; padding: 0; font-size: .74rem; color: var(--danger); font-weight: 600; line-height: 1.45; }
+  .sym span { display: block; font-size: .8rem; color: var(--fg2); margin-top: .15rem; line-height: 1.4; }
+  .sym .go { color: var(--accent); font-weight: 600; font-size: .76rem; margin-top: .25rem; }
 
   /* ── Tables ── */
   .tw { overflow-x: auto; margin: 1rem 0; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); }
@@ -320,9 +423,10 @@
   td { padding: .6rem .85rem; border-bottom: 1px solid var(--border2); vertical-align: top; line-height: 1.55; }
   tr:last-child td { border-bottom: none; }
   td:first-child { font-weight: 600; white-space: nowrap; }
-  td code { white-space: nowrap; }
-  .glossary td:first-child { white-space: normal; min-width: 7.5em; }
+  td code { white-space: nowrap; overflow-wrap: normal; }
+  .wrapcells td:first-child { white-space: normal; min-width: 7.5em; }
   .cheat td:nth-child(2) code { white-space: pre; }
+  .cheat .grp td { background: var(--inset); font-size: .74rem; letter-spacing: .04em; color: var(--fg3); padding: .4rem .85rem; }
 
   /* ── Steps ── */
   .steps { list-style: none; margin: 1.25rem 0; padding: 0; counter-reset: st; }
@@ -363,7 +467,7 @@
 
   /* ── Compare (prompts) ── */
   .compare { display: grid; gap: .6rem; margin: 1rem 0; }
-  .cmp { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: var(--surface); }
+  .cmp { border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: var(--surface); }
   .cmp-q { font: .8rem/1.6 var(--font-mono); background: var(--code-bg); color: var(--code-fg); padding: .6rem .9rem; overflow-x: auto; white-space: pre; }
   .cmp-a { display: flex; gap: .55rem; align-items: flex-start; padding: .6rem .9rem; font-size: .88rem; }
   .cmp-a .ic { margin-top: .3rem; }
@@ -371,20 +475,18 @@
   .cmp.bad .cmp-a .ic { color: var(--warn); }
 
   /* ── Troubleshooting ── */
-  .ts-group { font-size: .78rem; font-weight: 600; letter-spacing: .05em; color: var(--fg3); margin: 1.6rem 0 .5rem; }
-  details.ts { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); margin: .5rem 0; box-shadow: var(--shadow); }
+  .ts-group { font-size: .78rem; font-weight: 600; letter-spacing: .05em; color: var(--fg3); margin: 1.8rem 0 .5rem; }
+  details.ts { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); margin: .5rem 0; box-shadow: var(--shadow); scroll-margin-top: 1rem; }
   details.ts > summary { list-style: none; cursor: pointer; display: flex; align-items: flex-start; gap: .65rem; padding: .85rem 1rem; font-weight: 600; font-size: .94rem; line-height: 1.5; }
   details.ts > summary::-webkit-details-marker { display: none; }
   details.ts > summary:hover { color: var(--accent); }
   .ts-msg { display: block; font: 500 .76rem/1.5 var(--font-mono); color: var(--fg3); margin-top: .15rem; word-break: break-all; }
   .ts-chev { margin-left: auto; margin-top: .3rem; color: var(--fg3); transition: transform .2s; }
   details.ts[open] > summary .ts-chev { transform: rotate(180deg); }
-  .ts-body { padding: 0 1rem 1rem; font-size: .91rem; color: var(--fg2); border-top: 1px solid var(--border2); padding-top: .85rem; }
+  .ts-body { padding: .85rem 1rem 1rem; font-size: .91rem; color: var(--fg2); border-top: 1px solid var(--border2); }
   .ts-body > p:first-child { margin-top: 0; }
-  .lbl { font-weight: 700; color: var(--fg); }
-
-  /* ── Delete target mock ── */
-  .file-cap { font-size: .8rem; color: var(--fg3); margin-top: .35rem; }
+  .lbl { font-weight: 700; color: var(--fg); margin-right: .25rem; }
+  .small { font-size: .82rem; color: var(--fg3); }
 
   /* ── Checklist ── */
   .check { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: .45rem; }
@@ -421,6 +523,10 @@
     <symbol id="i-refresh" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
     <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+    <symbol id="i-term" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></symbol>
   </defs>
 </svg>
 
@@ -429,8 +535,12 @@
 <header class="hero">
   <div class="eyebrow"><svg class="ic"><use href="#i-key"/></svg>SSH 키 인증 · macOS / Linux / Windows</div>
   <h1>SSH 공개키 가이드</h1>
-  <p class="lede">비밀번호 대신 키로 라즈베리파이, 리눅스 서버, 다른 PC에 접속하는 방법입니다. 키를 만들고, 서버에 등록하고, 안전하게 관리하는 과정을 처음 해보는 분도 따라 할 수 있게 순서대로 정리했습니다.</p>
-  <div class="meta">최종 수정 2026-12-01 · OpenSSH 9 이상 기준</div>
+  <p class="lede">비밀번호 대신 키로 라즈베리파이, 리눅스 서버, 다른 PC에 접속하는 방법입니다. 키를 만들고, 서버에 등록하고, 안전하게 관리하는 과정을 그림과 명령어로 처음부터 순서대로 정리했습니다.</p>
+  <div class="meta">
+    <span>최종 수정 2026-12-01</span>
+    <span>OpenSSH 9 이상 기준</span>
+    <span><svg class="ic"><use href="#i-check"/></svg>명령어 출력은 OpenSSH 10.5에서 직접 실행해 확인</span>
+  </div>
 
   <div class="route">
     <div class="route-step">
@@ -479,7 +589,7 @@
 
 <div class="layout">
 
-<nav class="toc" aria-label="목차">
+<nav class="toc" id="toc" aria-label="목차">
   <div class="toc-h">목차</div>
   <ol>
     <li><a href="#concept"><span class="n">01</span>SSH 키란?</a></li>
@@ -535,25 +645,53 @@
     </div>
   </div>
 
-  <h4>접속할 때 실제로 일어나는 일</h4>
-  <ol class="how">
-    <li>서버가 등록된 공개키로만 확인할 수 있는 일회용 문제를 보냅니다.</li>
-    <li>내 PC가 개인키로 서명해서 답을 보냅니다.</li>
-    <li>서버가 공개키로 서명을 검증하고, 맞으면 들여보내 줍니다.</li>
-  </ol>
-  <p>이 과정에서 <strong>개인키는 네트워크로 전송되지 않습니다.</strong> 그래서 누군가 통신을 엿보더라도 열쇠를 훔칠 수 없습니다.</p>
+  <h3><svg class="ic"><use href="#i-shield"/></svg>키는 사실 두 종류입니다</h3>
+  <p>SSH 접속에서는 <strong>서로가 서로를 확인</strong>합니다. 내가 서버에게 "나 맞아"를 증명하는 키와, 서버가 나에게 "진짜 서버 맞아"를 증명하는 키가 따로 있습니다. 이걸 알아 두면 뒤에 나오는 <code>known_hosts</code> 경고가 왜 뜨는지 이해하기 쉽습니다.</p>
+  <div class="pair">
+    <div class="card pub">
+      <div class="card-h"><svg class="ic"><use href="#i-key"/></svg>사용자 키 <small>내가 만드는 키</small></div>
+      <p>이 가이드에서 만드는 키입니다. 내 PC가 개인키를, 서버가 공개키를 <code>authorized_keys</code>에 가지고 있습니다.</p>
+      <div class="dir-line"><svg class="ic"><use href="#i-laptop"/></svg>내 PC <svg class="ic"><use href="#i-arrow"/></svg> 서버에게 증명</div>
+    </div>
+    <div class="card hostk">
+      <div class="card-h"><svg class="ic"><use href="#i-server"/></svg>호스트 키 <small>서버가 가진 키</small></div>
+      <p>SSH 서버를 설치할 때 자동으로 생깁니다. 처음 접속할 때 내 PC가 이 키의 지문을 <code>known_hosts</code>에 기억해 두고, 다음부터 바뀌면 경고합니다.</p>
+      <div class="dir-line"><svg class="ic"><use href="#i-server"/></svg>서버 <svg class="ic"><use href="#i-arrow"/></svg> 내 PC에게 증명</div>
+    </div>
+  </div>
+
+  <h3><svg class="ic"><use href="#i-term"/></svg>접속할 때 실제로 일어나는 일</h3>
+  <div class="seq" role="img" aria-label="SSH 접속 순서: 서버가 호스트 키로 신원을 증명하고, 암호화 통로를 만든 뒤, 내 PC가 공개키를 제시하고 개인키로 서명하면 서버가 검증해 로그인을 허용한다">
+    <div class="seq-head">
+      <span class="lane l"><svg class="ic"><use href="#i-laptop"/></svg>내 PC</span>
+      <span class="lane r"><svg class="ic"><use href="#i-server"/></svg>서버</span>
+    </div>
+    <div class="sq host r2l"><div class="sq-t"><span class="sq-n">1</span>서버가 호스트 키로 신원 제시</div><div class="sq-d">내 PC는 <code>known_hosts</code>와 비교해 진짜 서버인지 확인</div><div class="ln"></div></div>
+    <div class="sq host both"><div class="sq-t"><span class="sq-n">2</span>암호화 통로 만들기</div><div class="sq-d">이후 모든 대화는 암호화되어 오갑니다</div><div class="ln"></div></div>
+    <div class="sq l2r"><div class="sq-t"><span class="sq-n">3</span>"이 공개키로 로그인할게요"</div><div class="sq-d">내 공개키를 서버에 알림</div><div class="ln"></div></div>
+    <div class="sq self"><div class="sq-t"><span class="sq-n">4</span><code>authorized_keys</code> 확인</div><div class="sq-d">목록에 있는 키면 "증명해 보세요"</div></div>
+    <div class="sq l2r"><div class="sq-t"><span class="sq-n">5</span>개인키로 서명해서 전송</div><div class="sq-d">이번 접속에서만 쓰이는 값에 서명 · 개인키 자체는 안 보냄</div><div class="ln"></div></div>
+    <div class="sq r2l"><div class="sq-t"><span class="sq-n">6</span>공개키로 서명 검증 → 로그인 허용</div><div class="sq-d">비밀번호 입력 없이 접속 완료</div><div class="ln"></div></div>
+    <div class="seq-legend">
+      <span><i style="background:var(--server)"></i>서버 확인 (호스트 키)</span>
+      <span><i style="background:var(--accent)"></i>내 확인 (사용자 키)</span>
+    </div>
+  </div>
+  <p>이 과정에서 <strong>개인키는 네트워크로 전송되지 않습니다.</strong> 서명은 접속할 때마다 달라지므로, 누군가 통신을 엿보거나 서명을 훔쳐도 다시 쓸 수 없습니다.</p>
 
   <h4>자주 나오는 용어</h4>
   <div class="tw">
-    <table class="glossary">
+    <table class="wrapcells">
       <thead><tr><th>용어</th><th>뜻</th></tr></thead>
       <tbody>
         <tr><td>클라이언트</td><td>접속을 <strong>하는</strong> 기기. 이 가이드에서는 "내 PC"라고 부릅니다.</td></tr>
         <tr><td>서버 (호스트)</td><td>접속을 <strong>받는</strong> 기기. 라즈베리파이, 리눅스 서버, NAS 등.</td></tr>
+        <tr><td><code>sshd</code></td><td>서버에서 접속을 받아 주는 프로그램(SSH 서버). 데비안 계열에서는 서비스 이름이 <code>ssh</code>입니다.</td></tr>
         <tr><td><code>authorized_keys</code></td><td>서버에 있는 "들어와도 되는 공개키 목록" 파일. 한 줄에 키 하나입니다.</td></tr>
-        <tr><td><code>known_hosts</code></td><td>내 PC에 있는 "한 번 접속해 본 서버 목록" 파일. 가짜 서버를 걸러내는 데 씁니다.</td></tr>
+        <tr><td><code>known_hosts</code></td><td>내 PC에 있는 "한 번 접속해 본 서버의 호스트 키 목록" 파일. 가짜 서버를 걸러냅니다.</td></tr>
         <tr><td>passphrase</td><td>개인키 파일 자체에 거는 암호. 서버 비밀번호와는 다릅니다.</td></tr>
-        <tr><td>지문 (fingerprint)</td><td>키를 짧게 요약한 값 (<code>SHA256:…</code>). 키가 같은지 비교할 때 씁니다.</td></tr>
+        <tr><td>ssh-agent</td><td>키 암호를 풀어 둔 상태로 기억해 주는 도우미 프로그램.</td></tr>
+        <tr><td>지문 (fingerprint)</td><td>키를 짧게 요약한 값 (<code>SHA256:…</code>). 두 키가 같은지 비교할 때 씁니다.</td></tr>
       </tbody>
     </table>
   </div>
@@ -573,7 +711,44 @@
   <h2>시작 전 준비</h2>
   <p class="sec-d">내 PC에는 SSH 클라이언트가, 서버에는 SSH 서버가 켜져 있어야 합니다. 요즘 운영체제는 대부분 기본으로 들어 있습니다.</p>
 
-  <h3><svg class="ic"><use href="#i-laptop"/></svg>파일 위치 한눈에 보기</h3>
+  <h3><svg class="ic"><use href="#i-folder"/></svg>어떤 파일이 어디에 생기나요?</h3>
+  <div class="trees" role="img" aria-label="내 PC의 .ssh 폴더에는 개인키, 공개키, known_hosts, config가 있고 서버의 .ssh 폴더에는 authorized_keys가 있다">
+    <div class="tree local">
+      <div class="tree-h"><svg class="ic"><use href="#i-laptop"/></svg>내 PC</div>
+      <ul>
+        <li><div class="tf"><code>~/.ssh/</code><span class="perm">700</span></div>
+          <ul>
+            <li><div class="tf"><code class="priv-f">id_ed25519</code><span class="perm">600</span></div><span class="td">개인키 · 나만 읽을 수 있어야 함</span></li>
+            <li><div class="tf"><code class="pub-f">id_ed25519.pub</code><span class="perm">644</span></div><span class="td">공개키 · 서버에 등록할 파일</span></li>
+            <li><div class="tf"><code>known_hosts</code><span class="perm">644</span></div><span class="td">접속해 본 서버 목록 (자동 생성)</span></li>
+            <li><div class="tf"><code>config</code><span class="perm">600</span><span class="opt">선택</span></div><span class="td">서버 별명 등 접속 설정 (<a href="#tips">8단계</a>)</span></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+    <div class="tree server">
+      <div class="tree-h"><svg class="ic"><use href="#i-server"/></svg>서버</div>
+      <ul>
+        <li><div class="tf"><code>~/</code><span class="perm">755 이하</span></div><span class="td">홈 폴더 · 다른 사람이 쓰기 가능하면 안 됨</span>
+          <ul>
+            <li><div class="tf"><code>.ssh/</code><span class="perm">700</span></div>
+              <ul>
+                <li><div class="tf"><code class="pub-f">authorized_keys</code><span class="perm">600</span></div><span class="td">들어와도 되는 공개키 목록 · 한 줄에 하나</span></li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+        <li><div class="tf"><code>/etc/ssh/</code></div>
+          <ul>
+            <li><div class="tf"><code>sshd_config</code></div><span class="td">SSH 서버 설정 (<a href="#no-password">5단계</a>)</span></li>
+            <li><div class="tf"><code>ssh_host_ed25519_key.pub</code></div><span class="td">서버의 호스트 공개키</span></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+  <p class="fig-cap">숫자는 권한입니다. 숫자 읽는 법은 <a href="#perm-numbers">체크리스트 아래</a>에 정리했습니다.</p>
+
   <div class="tw">
     <table>
       <thead><tr><th>구분</th><th>macOS · Linux · 라즈베리파이</th><th>Windows 10 · 11</th></tr></thead>
@@ -593,66 +768,116 @@
 
   <h3><svg class="ic"><use href="#i-laptop"/></svg>내 PC: SSH 클라이언트 확인</h3>
   <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -V</code></pre></div>
-  <p><code>OpenSSH_9.x</code>처럼 버전이 나오면 준비 완료입니다. Windows에서 "명령을 찾을 수 없다"고 나오면 <strong>설정 → 시스템 → 선택적 기능 → 기능 추가 → OpenSSH 클라이언트</strong>를 설치하거나, 관리자 PowerShell에서 아래를 실행하세요.</p>
+  <p><code>OpenSSH_9.x</code>처럼 버전이 나오면 준비 완료입니다. macOS와 리눅스, 최신 Windows 10·11에는 기본으로 들어 있습니다. Windows에서 "명령을 찾을 수 없다"고 나오면 <strong>설정 → 시스템 → 선택적 기능 → 기능 추가 → OpenSSH 클라이언트</strong>를 설치하거나, 관리자 PowerShell에서 아래를 실행하세요.</p>
   <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Windows · 관리자 PowerShell</span></div><pre><code>Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0</code></pre></div>
 
   <h3><svg class="ic"><use href="#i-server"/></svg>서버: SSH 켜기</h3>
-  <p><strong>라즈베리파이</strong>는 보안상 SSH가 꺼진 채로 설치됩니다. 아래 셋 중 하나로 켜세요.</p>
-  <ul>
-    <li><strong>설치할 때:</strong> Raspberry Pi Imager의 OS 설정(OS customisation)에서 <em>Enable SSH</em>를 체크합니다. 여기서 <em>Allow public-key authentication only</em>를 고르고 공개키를 붙여 넣으면 4단계 등록까지 한 번에 끝납니다.</li>
-    <li><strong>화면과 키보드가 연결돼 있다면:</strong> <code>sudo raspi-config</code> → Interface Options → SSH → Yes</li>
-    <li><strong>명령어로:</strong> 아래 블록 실행</li>
-  </ul>
-  <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">라즈베리파이 OS · Debian · Ubuntu</span></div><pre><code>sudo apt update
-sudo apt install -y openssh-server
-sudo systemctl enable --now ssh</code></pre></div>
-  <p>서버의 IP 주소는 서버에서 <code>hostname -I</code>를 실행하면 첫 번째로 나오는 값입니다.</p>
-  <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>hostname -I
-<span class="c"># 출력 예: 192.168.0.10 fd12:3456::1  → 앞의 192.168.0.10이 IP 주소</span></code></pre></div>
-  <div class="note info">
-    <svg class="ic"><use href="#i-info"/></svg>
-    <div><p>같은 공유기에 연결돼 있다면 IP 대신 <code>호스트이름.local</code>로도 접속할 수 있습니다 (예: <code>ssh pi@raspberrypi.local</code>). 최신 라즈베리파이 OS는 기본 계정 <code>pi</code>가 없으니, 설치할 때 직접 만든 사용자명을 쓰세요.</p></div>
+  <div class="tabs" role="tablist" aria-label="서버 종류 선택" data-group="srv">
+    <button class="tab" role="tab" id="tab-s1" aria-controls="panel-s1" aria-selected="true">라즈베리파이<small>Raspberry Pi OS</small></button>
+    <button class="tab" role="tab" id="tab-s2" aria-controls="panel-s2" aria-selected="false" tabindex="-1">리눅스 서버<small>Debian · Ubuntu 등</small></button>
+    <button class="tab" role="tab" id="tab-s3" aria-controls="panel-s3" aria-selected="false" tabindex="-1">Windows · Mac<small>PC를 서버로</small></button>
   </div>
+  <div class="panel" role="tabpanel" id="panel-s1" aria-labelledby="tab-s1">
+    <p>라즈베리파이는 보안상 SSH가 꺼진 채로 설치됩니다. 아래 셋 중 편한 방법으로 켜세요.</p>
+    <ul>
+      <li><strong>설치할 때:</strong> Raspberry Pi Imager로 SD 카드를 만들 때 사용자 설정 단계에서 SSH를 켤 수 있습니다. 여기서 공개키 인증을 고르고 공개키를 붙여 넣으면 4단계 등록까지 한 번에 끝납니다. (Imager 버전에 따라 메뉴 이름이 조금 다릅니다.)</li>
+      <li><strong>화면과 키보드가 연결돼 있다면:</strong> <code>sudo raspi-config</code> → Interface Options → SSH → Yes</li>
+      <li><strong>명령어로:</strong></li>
+    </ul>
+    <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Raspberry Pi OS</span></div><pre><code>sudo systemctl enable --now ssh</code></pre></div>
+    <div class="note info">
+      <svg class="ic"><use href="#i-info"/></svg>
+      <div><p>2022년 이후 라즈베리파이 OS에는 기본 계정 <code>pi</code>가 없습니다. 설치할 때 직접 만든 사용자명을 쓰세요.</p></div>
+    </div>
+  </div>
+  <div class="panel" role="tabpanel" id="panel-s2" aria-labelledby="tab-s2" hidden>
+    <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Debian · Ubuntu</span></div><pre><code>sudo apt update
+sudo apt install -y openssh-server
+sudo systemctl enable --now ssh
+
+<span class="c"># 상태 확인: "active (running)"이면 정상</span>
+sudo systemctl status ssh</code></pre></div>
+    <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Fedora · RHEL · Rocky</span></div><pre><code>sudo dnf install -y openssh-server
+sudo systemctl enable --now sshd</code></pre></div>
+  </div>
+  <div class="panel" role="tabpanel" id="panel-s3" aria-labelledby="tab-s3" hidden>
+    <p><strong>Windows PC를 서버로 쓸 때</strong> (관리자 PowerShell):</p>
+    <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Windows · 관리자 PowerShell</span></div><pre><code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+Start-Service sshd
+Set-Service -Name sshd -StartupType Automatic
+
+<span class="c"># 설치하면 방화벽 규칙도 자동으로 생깁니다. 확인:</span>
+Get-NetFirewallRule -Name *OpenSSH-Server* | Select-Object Name, Enabled</code></pre></div>
+    <p>Windows 서버는 관리자 계정의 키 등록 위치가 다릅니다. <a href="#ts-windows">Windows 서버 항목</a>을 꼭 읽어 보세요.</p>
+    <p><strong>Mac을 서버로 쓸 때:</strong> 시스템 설정 → 일반 → 공유 → <strong>원격 로그인</strong>을 켭니다.</p>
+  </div>
+
+  <h4>서버 IP 주소 알아내기</h4>
+  <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>hostname -I
+<span class="c"># 출력 예: 192.168.0.10 fd12:3456::1  → 맨 앞의 192.168.0.10이 IP 주소</span></code></pre></div>
+  <p>Windows 서버는 <code>ipconfig</code>의 "IPv4 주소", Mac은 원격 로그인 설정 화면에 표시된 주소를 보면 됩니다. 같은 공유기에 연결돼 있다면 IP 대신 <code>호스트이름.local</code>로도 접속할 수 있습니다 (예: <code>ssh pi@raspberrypi.local</code>).</p>
 </section>
 
 <!-- ═════════ 03 GENERATE ═════════ -->
 <section class="sec" id="generate">
   <div class="sec-k">03</div>
   <h2>키 만들기</h2>
-  <p class="sec-d">접속을 <strong>하는</strong> 기기(내 맥북, 윈도우 PC 등)에서 한 번만 하면 됩니다. 서버가 여러 대여도 키는 하나로 충분합니다.</p>
+  <p class="sec-d">접속을 <strong>하는</strong> 기기(내 맥북, 윈도우 PC 등)에서 한 번만 하면 됩니다. 서버가 여러 대여도 기기당 키는 하나로 충분합니다.</p>
 
   <ol class="steps">
     <li>
       <div class="step-t">터미널(또는 PowerShell)을 열고 키 생성 명령어 실행</div>
       <p>macOS는 <kbd>⌘</kbd> + <kbd>Space</kbd> → "터미널", Windows는 시작 메뉴에서 "PowerShell"을 검색해 엽니다.</p>
       <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh-keygen -t ed25519 -C "<span class="ph" data-ph="label">내기기이름</span>"</code></pre></div>
-      <p><code>-C</code> 뒤의 글자는 키에 붙는 메모입니다. 나중에 서버에 키가 여러 개 등록됐을 때 "이건 맥북 키"처럼 구별하는 데 쓰이니 기기 이름을 넣어 두세요.</p>
+      <div class="tw">
+        <table class="wrapcells">
+          <thead><tr><th>옵션</th><th>뜻</th></tr></thead>
+          <tbody>
+            <tr><td><code>-t ed25519</code></td><td>키 종류. 최신 OpenSSH는 생략해도 Ed25519로 만들지만, 오래된 버전을 위해 적어 둡니다.</td></tr>
+            <tr><td><code>-C "…"</code></td><td>키에 붙는 메모. 서버에 키가 여러 개 등록됐을 때 "이건 맥북 키"처럼 구별하는 데 씁니다.</td></tr>
+            <tr><td><code>-f 경로</code> <span class="opt">선택</span></td><td>파일 이름 지정. 생략하면 <code>~/.ssh/id_ed25519</code>에 저장됩니다.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </li>
     <li>
       <div class="step-t">세 가지 질문에 답하기</div>
       <div class="term" role="img" aria-label="ssh-keygen 실행 화면 예시">
-        <div class="term-bar"><i></i><i></i><i></i><span>터미널 화면 예시</span></div>
+        <div class="term-bar"><i></i><i></i><i></i><span>실제 실행 화면</span></div>
         <div class="term-body">
           <div class="tl"><span class="p">$ </span>ssh-keygen -t ed25519 -C "macbook-pro"</div>
           <div class="tl o">Generating public/private ed25519 key pair.</div>
           <div class="tl o">Enter file in which to save the key (/Users/me/.ssh/id_ed25519):<span class="tag-n">① Enter</span></div>
-          <div class="tl o">Enter passphrase (empty for no passphrase):<span class="tag-n">② 키 암호</span></div>
+          <div class="tl o">Enter passphrase for "/Users/me/.ssh/id_ed25519" (empty for no passphrase):<span class="tag-n">② 키 암호</span></div>
           <div class="tl o">Enter same passphrase again:<span class="tag-n">③ 한 번 더</span></div>
           <div class="tl o">Your identification has been saved in /Users/me/.ssh/id_ed25519</div>
           <div class="tl o">Your public key has been saved in /Users/me/.ssh/id_ed25519.pub</div>
           <div class="tl o">The key fingerprint is:</div>
-          <div class="tl good">SHA256:3fKqT9…xWm8 macbook-pro</div>
+          <div class="tl good">SHA256:oNM21/34CggY9cNrb4EBX4Wimybu2u00v4qYIdOIVts macbook-pro</div>
+          <div class="tl o">The key's randomart image is:</div>
+          <div class="tl art">+--[ED25519 256]--+
+|      o   .o.    |
+|     . =...      |
+|    . ..*.       |
+|     =.. * .     |
+|   .+ =oS o .    |
+|.o. +o+= o . o   |
+|=.oo Eo . + . .  |
+|.o =.+ o . . .   |
+|  +o+.+.o.  ...  |
++----[SHA256]-----+</div>
         </div>
       </div>
       <ul class="legend">
-        <li><span class="tag-n">①</span><span>저장 위치입니다. 그대로 <kbd>Enter</kbd>를 누르면 기본 위치에 저장됩니다.</span></li>
+        <li><span class="tag-n">①</span><span>저장 위치입니다. 그대로 <kbd>Enter</kbd>를 누르면 기본 위치에 저장됩니다. <code>.ssh</code> 폴더가 없으면 자동으로 만들어집니다.</span></li>
         <li><span class="tag-n">②</span><span>키 파일에 걸 암호(passphrase)입니다. 입력해도 화면에 <strong>아무것도 표시되지 않는 게 정상</strong>입니다. 비워 두고 <kbd>Enter</kbd>를 누르면 암호 없이 만들어집니다.</span></li>
         <li><span class="tag-n">③</span><span>②와 같은 값을 한 번 더 입력합니다.</span></li>
       </ul>
+      <p class="small">마지막의 그림(randomart)은 지문을 눈으로 비교하기 쉽게 그린 것으로, 따로 저장할 필요는 없습니다. OpenSSH 버전에 따라 ② 질문의 문구가 조금 다를 수 있습니다.</p>
       <div class="note warn">
         <svg class="ic"><use href="#i-alert"/></svg>
         <div>
-          <p class="note-t"><code>Overwrite (y/n)?</code>가 나오면 일단 <kbd>n</kbd>을 누르세요</p>
+          <p class="note-t"><code>… already exists. Overwrite (y/n)?</code>가 나오면 일단 <kbd>n</kbd>을 누르세요</p>
           <p>이미 같은 이름의 키가 있다는 뜻입니다. <kbd>y</kbd>를 누르면 기존 키가 지워지고, 그 키로 등록해 둔 서버와 GitHub에 더는 접속할 수 없습니다. 기존 키를 그대로 쓰거나, 새 키가 꼭 필요하면 <code>-f ~/.ssh/id_새이름</code>으로 다른 파일명을 지정하세요.</p>
         </div>
       </div>
@@ -660,23 +885,50 @@ sudo systemctl enable --now ssh</code></pre></div>
         <svg class="ic"><use href="#i-shield"/></svg>
         <div>
           <p class="note-t">키 암호(passphrase)는 거는 것을 권장합니다</p>
-          <p>노트북을 잃어버리거나 개인키 파일이 유출돼도, 암호를 모르면 키를 쓸 수 없습니다. 매번 입력하는 게 번거롭다면 <a href="#agent">5단계의 ssh-agent 설정</a>으로 로그인 후 한 번만 입력하게 만들 수 있습니다.</p>
+          <p>노트북을 잃어버리거나 개인키 파일이 유출돼도, 암호를 모르면 키를 쓸 수 없습니다. 매번 입력하는 게 번거롭다면 <a href="#agent">5단계의 ssh-agent 설정</a>으로 로그인 후 한 번만 입력하게 만들 수 있습니다. 나중에 암호를 걸거나 바꾸는 것도 가능합니다.</p>
         </div>
       </div>
     </li>
     <li>
       <div class="step-t">만들어졌는지 확인</div>
       <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS · Linux</span></div><pre><code>ls -la ~/.ssh</code></pre></div>
+      <div class="term" role="img" aria-label="ls -la 출력 예시">
+        <div class="term-bar"><i></i><i></i><i></i><span>출력 예시</span></div>
+        <div class="term-body">
+          <div class="tl o">drwx------   4 me  staff  128 Dec  1 23:04 .<span class="tag-n">폴더 700</span></div>
+          <div class="tl markok">-rw-------   1 me  staff  399 Dec  1 23:04 id_ed25519<span class="tag-n green">개인키 600</span></div>
+          <div class="tl o">-rw-r--r--   1 me  staff   93 Dec  1 23:04 id_ed25519.pub<span class="tag-n">공개키 644</span></div>
+        </div>
+      </div>
       <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Windows PowerShell</span></div><pre><code>dir $env:USERPROFILE\.ssh</code></pre></div>
       <div class="note ok">
         <svg class="ic"><use href="#i-check"/></svg>
-        <div><p><code>id_ed25519</code>(개인키)와 <code>id_ed25519.pub</code>(공개키) 두 파일이 보이면 성공입니다.</p></div>
+        <div><p><code>id_ed25519</code>(개인키)와 <code>id_ed25519.pub</code>(공개키) 두 파일이 보이면 성공입니다. 개인키 권한이 <code>-rw-------</code>(600)이면 정상입니다.</p></div>
       </div>
+    </li>
+    <li>
+      <div class="step-t">공개키 내용 보기 · 복사하기</div>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS · Linux</span></div><pre><code>cat ~/.ssh/id_ed25519.pub</code></pre></div>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Windows PowerShell</span></div><pre><code>type $env:USERPROFILE\.ssh\id_ed25519.pub</code></pre></div>
+      <p>출력되는 한 줄이 공개키 전체입니다. 이렇게 세 부분으로 되어 있습니다.</p>
+      <div class="anat" role="img" aria-label="공개키 한 줄은 키 종류, 키 본문, 메모 세 부분으로 되어 있다">
+        <div class="anat-line"><span class="a1">ssh-ed25519</span> <span class="a2">AAAAC3NzaC1lZDI1NTE5AAAAIPqNPU/WahmbTmwCPtSrXFUlHlIFeIh6wSFx2uq0Tl2W</span> <span class="a3">macbook-pro</span></div>
+        <div class="anat-keys">
+          <div class="anat-k k1"><b>① 키 종류</b>어떤 방식의 키인지 (Ed25519)</div>
+          <div class="anat-k k2"><b>② 키 본문</b>실제 공개키 값. 한 글자라도 바뀌면 안 됨</div>
+          <div class="anat-k k3"><b>③ 메모</b><code style="background:none;border:0;padding:0;color:inherit">-C</code>로 넣은 이름. 바꿔도 동작에 영향 없음</div>
+        </div>
+      </div>
+      <p>등록할 때 이 줄을 <strong>통째로, 줄바꿈 없이</strong> 옮겨야 합니다. 마우스로 드래그하기보다 아래 명령어로 클립보드에 바로 복사하면 실수가 없습니다.</p>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS</span></div><pre><code>pbcopy &lt; ~/.ssh/id_ed25519.pub</code></pre></div>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Windows PowerShell</span></div><pre><code>Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub | Set-Clipboard</code></pre></div>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Linux 데스크톱</span></div><pre><code>wl-copy &lt; ~/.ssh/id_ed25519.pub                      <span class="c"># Wayland (wl-clipboard 필요)</span>
+xclip -selection clipboard &lt; ~/.ssh/id_ed25519.pub   <span class="c"># X11 (xclip 필요)</span></code></pre></div>
       <div class="note danger">
         <svg class="ic"><use href="#i-stop"/></svg>
         <div>
           <p class="note-t">확장자 없는 <code>id_ed25519</code>는 절대 밖으로 내보내지 마세요</p>
-          <p>메신저, 이메일, 클라우드 드라이브, Git 저장소 어디에도 올리면 안 됩니다. 서버나 GitHub에 등록하는 건 언제나 <strong><code>.pub</code>로 끝나는 공개키</strong>입니다.</p>
+          <p>메신저, 이메일, 클라우드 드라이브, Git 저장소 어디에도 올리면 안 됩니다. 서버나 GitHub에 등록하는 건 언제나 <strong><code>.pub</code>로 끝나는 공개키</strong>이고, 공개키는 <code>ssh-ed25519</code>로 시작합니다. <code>-----BEGIN OPENSSH PRIVATE KEY-----</code>로 시작하는 내용이 보인다면 개인키를 연 것입니다.</p>
         </div>
       </div>
     </li>
@@ -687,50 +939,75 @@ sudo systemctl enable --now ssh</code></pre></div>
 <section class="sec" id="register">
   <div class="sec-k">04</div>
   <h2>공개키를 서버에 등록하기</h2>
-  <p class="sec-d">내 PC의 공개키(<code>id_ed25519.pub</code>) 내용을 서버의 <code>~/.ssh/authorized_keys</code> 파일에 한 줄 추가하는 작업입니다. 이때만 서버 비밀번호를 마지막으로 한 번 입력합니다.</p>
+  <p class="sec-d">내 PC의 공개키 한 줄을 서버의 <code>~/.ssh/authorized_keys</code> 맨 끝에 추가하는 작업입니다. 이때 서버 비밀번호를 마지막으로 한 번 입력합니다.</p>
 
-  <div class="tabs" role="tablist" aria-label="등록 방법 선택">
+  <div class="tw">
+    <table class="wrapcells">
+      <thead><tr><th>방법</th><th>이럴 때 쓰세요</th><th>난이도</th></tr></thead>
+      <tbody>
+        <tr><td>A. <code>ssh-copy-id</code></td><td>내 PC가 macOS·Linux이고, 서버에 비밀번호로 접속할 수 있을 때</td><td>가장 쉬움</td></tr>
+        <tr><td>B. PowerShell 한 줄</td><td>내 PC가 Windows이고, 서버가 Linux·라즈베리파이일 때</td><td>쉬움</td></tr>
+        <tr><td>C. 직접 붙여넣기</td><td>위 방법이 안 되거나, 서버에 화면·키보드·웹 콘솔로 들어갈 수 있을 때</td><td>보통</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="등록 방법 선택" data-group="reg">
     <button class="tab" role="tab" id="tab-a" aria-controls="panel-a" aria-selected="true">방법 A<small>macOS · Linux</small></button>
     <button class="tab" role="tab" id="tab-b" aria-controls="panel-b" aria-selected="false" tabindex="-1">방법 B<small>Windows</small></button>
     <button class="tab" role="tab" id="tab-c" aria-controls="panel-c" aria-selected="false" tabindex="-1">방법 C<small>직접 붙여넣기</small></button>
   </div>
 
   <div class="panel" role="tabpanel" id="panel-a" aria-labelledby="tab-a">
-    <p><code>ssh-copy-id</code> 명령어 하나가 폴더 생성, 키 추가, 권한 설정까지 모두 해 줍니다. 가장 쉽고 실수가 적은 방법입니다.</p>
+    <p><code>ssh-copy-id</code> 명령어 하나가 폴더 생성, 키 추가, 권한 설정까지 모두 해 줍니다. 이미 등록된 키는 건너뛰어서 중복으로 들어가지도 않습니다.</p>
     <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS · Linux</span></div><pre><code>ssh-copy-id <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></pre></div>
-    <p>서버 비밀번호를 물으면 입력합니다. <code>Number of key(s) added: 1</code>이 나오면 완료입니다.</p>
+    <div class="term" role="img" aria-label="ssh-copy-id 실행 화면 예시">
+      <div class="term-bar"><i></i><i></i><i></i><span>실행 화면 예시</span></div>
+      <div class="term-body">
+        <div class="tl"><span class="p">$ </span>ssh-copy-id pi@192.168.0.10</div>
+        <div class="tl dim">/usr/bin/ssh-copy-id: INFO: Source of key(s) to be installed: "/Users/me/.ssh/id_ed25519.pub"</div>
+        <div class="tl dim">/usr/bin/ssh-copy-id: INFO: attempting to log in with the new key(s), to filter out any that are already installed</div>
+        <div class="tl dim">/usr/bin/ssh-copy-id: INFO: 1 key(s) remain to be installed -- if you are prompted now it is to install the new keys</div>
+        <div class="tl o">pi@192.168.0.10's password:<span class="tag-n">서버 비밀번호 (마지막 1회)</span></div>
+        <div class="tl"> </div>
+        <div class="tl good">Number of key(s) added: 1</div>
+        <div class="tl"> </div>
+        <div class="tl o">Now try logging into the machine, with: "ssh 'pi@192.168.0.10'"</div>
+        <div class="tl o">and check to make sure that only the key(s) you wanted were added.</div>
+      </div>
+    </div>
     <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">상황별 옵션</span></div><pre><code><span class="c"># 기본 키가 아닌 다른 키를 등록할 때</span>
 ssh-copy-id -i ~/.ssh/id_raspi.pub <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span>
 
 <span class="c"># 서버 SSH 포트가 22번이 아닐 때 (예: 2222)</span>
 ssh-copy-id -p 2222 <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></pre></div>
-    <p class="file-cap">macOS에서 <code>ssh-copy-id</code>가 없다고 나오면 <code>brew install ssh-copy-id</code>로 설치하거나 방법 C를 쓰세요.</p>
   </div>
 
   <div class="panel" role="tabpanel" id="panel-b" aria-labelledby="tab-b" hidden>
     <p>Windows에는 <code>ssh-copy-id</code>가 없습니다. 대신 아래 한 줄을 PowerShell에 붙여 넣으면 같은 일을 합니다. <strong>서버가 리눅스·라즈베리파이일 때</strong> 쓰는 명령어입니다.</p>
     <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Windows PowerShell</span></div><pre><code>type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span> "mkdir -p ~/.ssh &amp;&amp; chmod 700 ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys &amp;&amp; chmod 600 ~/.ssh/authorized_keys"</code></pre></div>
-    <p>명령어가 하는 일을 풀어 보면 이렇습니다.</p>
-    <ol class="how">
-      <li>내 PC의 공개키 파일 내용을 읽습니다 (<code>type …</code>).</li>
-      <li>SSH로 서버에 접속합니다. 이때 서버 비밀번호를 입력합니다.</li>
-      <li>서버에 <code>.ssh</code> 폴더를 만들고, 공개키를 <code>authorized_keys</code> 맨 끝에 덧붙이고, 권한을 맞춥니다.</li>
-    </ol>
+    <p>명령어를 풀어 보면 이렇습니다.</p>
+    <div class="tw">
+      <table class="wrapcells">
+        <thead><tr><th>부분</th><th>하는 일</th></tr></thead>
+        <tbody>
+          <tr><td><code>type …\id_ed25519.pub |</code></td><td>내 PC의 공개키 내용을 읽어 다음 명령으로 넘김</td></tr>
+          <tr><td><code>ssh 사용자명@IP주소</code></td><td>서버에 접속 (이때 서버 비밀번호 입력)</td></tr>
+          <tr><td><code>mkdir -p ~/.ssh</code></td><td>서버에 <code>.ssh</code> 폴더가 없으면 만듦</td></tr>
+          <tr><td><code>cat &gt;&gt; …authorized_keys</code></td><td>넘겨받은 공개키를 파일 <strong>맨 끝에 덧붙임</strong></td></tr>
+          <tr><td><code>chmod 700 / 600</code></td><td>폴더와 파일 권한을 SSH가 요구하는 값으로 맞춤</td></tr>
+        </tbody>
+      </table>
+    </div>
     <div class="note warn">
       <svg class="ic"><use href="#i-alert"/></svg>
-      <div><p><code>&gt;&gt;</code>(덧붙이기)를 <code>&gt;</code>(덮어쓰기)로 바꾸지 마세요. 이미 등록된 다른 기기의 키가 모두 지워집니다.</p></div>
+      <div><p><code>&gt;&gt;</code>(덧붙이기)를 <code>&gt;</code>(덮어쓰기)로 바꾸지 마세요. 이미 등록된 다른 기기의 키가 모두 지워집니다. 이 명령어는 같은 키를 두 번 실행하면 두 줄로 들어가니 한 번만 실행하세요.</p></div>
     </div>
   </div>
 
   <div class="panel" role="tabpanel" id="panel-c" aria-labelledby="tab-c" hidden>
-    <p>위 방법이 안 되거나, 서버에 화면·키보드로 직접 접근할 수 있을 때 쓰는 방법입니다. 모든 운영체제에서 됩니다.</p>
+    <p>모든 운영체제에서 됩니다. 3단계의 클립보드 복사 명령어로 공개키를 복사해 둔 상태에서 시작하세요.</p>
     <ol class="steps">
-      <li>
-        <div class="step-t">내 PC에서 공개키 내용 출력</div>
-        <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS · Linux</span></div><pre><code>cat ~/.ssh/id_ed25519.pub</code></pre></div>
-        <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Windows PowerShell</span></div><pre><code>type $env:USERPROFILE\.ssh\id_ed25519.pub</code></pre></div>
-        <p><code>ssh-ed25519 AAAA…</code>로 시작해서 기기 이름으로 끝나는 <strong>한 줄 전체</strong>를 복사합니다. 중간에 줄바꿈이 들어가면 안 됩니다.</p>
-      </li>
       <li>
         <div class="step-t">서버에서 등록 파일 열기</div>
         <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>mkdir -p ~/.ssh
@@ -738,7 +1015,7 @@ chmod 700 ~/.ssh
 nano ~/.ssh/authorized_keys</code></pre></div>
       </li>
       <li>
-        <div class="step-t">맨 아래 줄에 붙여 넣고 저장</div>
+        <div class="step-t">맨 아래 새 줄에 붙여 넣고 저장</div>
         <p>기존 내용이 있다면 지우지 말고 <strong>새 줄</strong>에 붙여 넣습니다. 저장하고 나가는 키는 <kbd>Ctrl</kbd>+<kbd>O</kbd> → <kbd>Enter</kbd> → <kbd>Ctrl</kbd>+<kbd>X</kbd> 순서입니다.</p>
       </li>
       <li>
@@ -746,30 +1023,44 @@ nano ~/.ssh/authorized_keys</code></pre></div>
         <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>chmod 600 ~/.ssh/authorized_keys</code></pre></div>
         <p>SSH는 다른 사람이 수정할 수 있는 파일에 든 키를 무시합니다. 이 단계를 빼먹으면 등록해도 계속 비밀번호를 묻습니다.</p>
       </li>
+      <li>
+        <div class="step-t">제대로 들어갔는지 확인</div>
+        <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>ssh-keygen -lf ~/.ssh/authorized_keys</code></pre></div>
+        <p>내 기기 이름이 붙은 줄이 보이면 성공입니다. <code>is not a public key file</code> 같은 오류가 나오면 붙여 넣을 때 줄이 끊겼거나 글자가 빠진 것입니다.</p>
+      </li>
     </ol>
   </div>
 
   <h3 id="first-connect"><svg class="ic"><use href="#i-check"/></svg>접속 테스트</h3>
   <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></pre></div>
-  <p>처음 접속하는 서버라면 아래와 같은 질문이 한 번 나옵니다. 내가 접속하려는 서버가 맞다면 <strong><code>yes</code>를 끝까지 입력</strong>합니다 (<code>y</code>만 치면 안 됩니다).</p>
+  <p>처음 접속하는 서버라면 아래와 같은 질문이 한 번 나옵니다. 내가 접속하려는 서버가 맞다면 <strong><code>yes</code>를 끝까지 입력</strong>합니다 (<code>y</code>만 치면 다시 물어봅니다).</p>
   <div class="term" role="img" aria-label="처음 접속할 때 나오는 서버 확인 질문 예시">
     <div class="term-bar"><i></i><i></i><i></i><span>처음 접속할 때 한 번만 나오는 화면</span></div>
     <div class="term-body">
       <div class="tl"><span class="p">$ </span>ssh pi@192.168.0.10</div>
       <div class="tl o">The authenticity of host '192.168.0.10 (192.168.0.10)' can't be established.</div>
-      <div class="tl o">ED25519 key fingerprint is SHA256:Qm4nVb…8sTw.</div>
+      <div class="tl o">ED25519 key fingerprint is SHA256:Q6pRrcgvAqFhATVm2rAmSa4hh93G92vCFB49SYJxs7I.<span class="tag-n">서버 지문</span></div>
+      <div class="tl o">This key is not known by any other names.</div>
       <div class="tl o">Are you sure you want to continue connecting (yes/no/[fingerprint])? yes<span class="tag-n">yes 입력</span></div>
       <div class="tl dim">Warning: Permanently added '192.168.0.10' (ED25519) to the list of known hosts.</div>
       <div class="tl good">pi@raspberrypi:~ $</div>
     </div>
   </div>
-  <p>서버 정보가 내 PC의 <code>known_hosts</code>에 저장되어, 다음부터는 이 질문 없이 바로 접속됩니다.</p>
+  <p>서버의 호스트 키가 내 PC의 <code>known_hosts</code>에 저장되어, 다음부터는 이 질문 없이 바로 접속됩니다.</p>
+  <div class="note info">
+    <svg class="ic"><use href="#i-eye"/></svg>
+    <div>
+      <p class="note-t">더 안전하게: <code>yes</code> 전에 지문 맞춰 보기</p>
+      <p>공용 네트워크나 회사망이라면, 서버 화면에서 직접 호스트 키 지문을 확인하고 위 화면의 지문과 같은지 비교하세요. 같으면 중간에 가짜 서버가 끼어 있지 않다는 뜻입니다.</p>
+    </div>
+  </div>
+  <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux · 서버 화면에서</span></div><pre><code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code></pre></div>
 
   <h4>성공인지 실패인지 구별하기</h4>
   <div class="compare">
     <div class="cmp good">
       <div class="cmp-q">Enter passphrase for key '/Users/me/.ssh/id_ed25519':</div>
-      <div class="cmp-a"><svg class="ic"><use href="#i-check"/></svg><span><strong>성공입니다.</strong> 서버 비밀번호가 아니라 3단계에서 정한 <strong>키 암호</strong>를 묻는 것입니다. 키 암호를 걸지 않았다면 이 화면 없이 바로 접속됩니다.</span></div>
+      <div class="cmp-a"><svg class="ic"><use href="#i-check"/></svg><span><strong>성공입니다.</strong> 서버 비밀번호가 아니라 3단계에서 정한 <strong>키 암호</strong>를 묻는 것입니다. 키 암호를 걸지 않았거나 ssh-agent에 등록했다면 이 화면 없이 바로 접속됩니다.</span></div>
     </div>
     <div class="cmp bad">
       <div class="cmp-q">pi@192.168.0.10's password:</div>
@@ -782,32 +1073,40 @@ nano ~/.ssh/authorized_keys</code></pre></div>
 <section class="sec" id="harden">
   <div class="sec-k">05</div>
   <h2>보안 강화 <span class="opt">권장</span></h2>
-  <p class="sec-d">키로 접속되는 걸 확인했다면, 키 암호를 편하게 쓰는 방법과 서버의 비밀번호 로그인을 끄는 방법을 적용해 보세요. 인터넷에 열린 서버라면 비밀번호 로그인 끄기는 사실상 필수입니다.</p>
+  <p class="sec-d">키로 접속되는 걸 확인했다면 아래를 적용해 보세요. 인터넷에 열린 서버라면 비밀번호 로그인 끄기는 사실상 필수입니다.</p>
 
   <h3 id="agent"><svg class="ic"><use href="#i-key"/></svg>키 암호를 한 번만 입력하기 (ssh-agent)</h3>
-  <p>ssh-agent는 키 암호를 메모리에 기억해 두는 도우미입니다. 한 번 등록하면 매번 암호를 입력하지 않아도 됩니다.</p>
+  <p>ssh-agent는 키 암호를 풀어 둔 상태로 기억해 두는 도우미입니다. 한 번 등록하면 매번 암호를 입력하지 않아도 됩니다.</p>
 
   <h4>macOS: 키체인에 저장</h4>
   <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS</span></div><pre><code>ssh-add --apple-use-keychain ~/.ssh/id_ed25519</code></pre></div>
-  <p>그리고 <code>~/.ssh/config</code> 파일(없으면 새로 만들기)에 아래 내용을 추가하면, 재부팅 후에도 자동으로 키체인의 암호를 씁니다.</p>
+  <p><code>~/.ssh/config</code> 파일(없으면 새로 만들기)에 아래 내용을 추가하면, 재부팅 후에도 키체인의 암호를 자동으로 씁니다.</p>
   <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS · ~/.ssh/config</span></div><pre><code>Host *
     UseKeychain yes
     AddKeysToAgent yes
     IdentityFile ~/.ssh/id_ed25519</code></pre></div>
+  <p class="small">같은 config 파일을 리눅스에서도 쓴다면 맨 위에 <code>IgnoreUnknown UseKeychain</code>을 넣어 두세요. 리눅스의 ssh는 <code>UseKeychain</code>을 모르는 옵션이라며 오류를 냅니다.</p>
 
   <h4>Windows: ssh-agent 서비스 켜기</h4>
   <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Windows · 관리자 PowerShell</span></div><pre><code>Get-Service ssh-agent | Set-Service -StartupType Automatic
 Start-Service ssh-agent</code></pre></div>
   <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Windows PowerShell (일반)</span></div><pre><code>ssh-add $env:USERPROFILE\.ssh\id_ed25519</code></pre></div>
+  <p class="small">Windows의 ssh-agent는 등록한 키를 안전하게 저장해 두므로, 재부팅 후에도 다시 등록할 필요가 없습니다.</p>
 
   <h4>Linux 데스크톱</h4>
   <p>GNOME, KDE 같은 데스크톱은 대부분 로그인할 때 agent가 자동으로 켜집니다. 직접 켜야 한다면 아래처럼 합니다.</p>
   <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Linux</span></div><pre><code>eval "$(ssh-agent -s)"
 ssh-add ~/.ssh/id_ed25519</code></pre></div>
-  <p class="file-cap">이미 만든 키에 암호를 새로 걸거나 바꾸려면 <code>ssh-keygen -p -f ~/.ssh/id_ed25519</code>를 실행하세요. 키 자체는 그대로라 서버에 다시 등록할 필요가 없습니다.</p>
+
+  <h4>잘 등록됐는지 확인 · 암호 바꾸기</h4>
+  <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code><span class="c"># agent에 들어 있는 키 목록 (지문과 메모가 나오면 등록된 것)</span>
+ssh-add -l
+
+<span class="c"># 이미 만든 키에 암호를 새로 걸거나 바꾸기 (서버에 다시 등록할 필요 없음)</span>
+ssh-keygen -p -f ~/.ssh/id_ed25519</code></pre></div>
 
   <h3 id="no-password"><svg class="ic"><use href="#i-shield"/></svg>서버의 비밀번호 로그인 끄기</h3>
-  <p>키 인증을 설정해도 비밀번호 로그인이 켜져 있으면, 공격자는 여전히 비밀번호를 무작위로 넣어 볼 수 있습니다. 이걸 막으면 개인키가 없는 사람은 아예 들어올 수 없게 됩니다.</p>
+  <p>키 인증을 설정해도 비밀번호 로그인이 켜져 있으면, 공격자는 여전히 비밀번호를 무작위로 넣어 볼 수 있습니다. 이걸 끄면 개인키가 없는 사람은 아예 들어올 수 없게 됩니다.</p>
   <div class="note danger">
     <svg class="ic"><use href="#i-stop"/></svg>
     <div>
@@ -821,34 +1120,65 @@ ssh-add ~/.ssh/id_ed25519</code></pre></div>
   </div>
   <ol class="steps">
     <li>
-      <div class="step-t">설정 파일 만들기</div>
+      <div class="step-t">설정 폴더를 쓰는 서버인지 확인</div>
+      <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>grep -i '^Include' /etc/ssh/sshd_config
+<span class="c"># 출력 예: Include /etc/ssh/sshd_config.d/*.conf</span></code></pre></div>
+      <p>위처럼 <code>Include</code> 줄이 나오면 다음 단계대로 하면 됩니다. 아무것도 안 나오는 오래된 서버라면 <code>sudo nano /etc/ssh/sshd_config</code>로 본 설정 파일을 열어 같은 항목을 직접 고치세요.</p>
+    </li>
+    <li>
+      <div class="step-t">보안 설정 파일 만들기</div>
       <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>sudo nano /etc/ssh/sshd_config.d/01-hardening.conf</code></pre></div>
       <p>아래 내용을 붙여 넣고 저장합니다 (<kbd>Ctrl</kbd>+<kbd>O</kbd> → <kbd>Enter</kbd> → <kbd>Ctrl</kbd>+<kbd>X</kbd>).</p>
       <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">01-hardening.conf</span></div><pre><code>PubkeyAuthentication yes
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin no</code></pre></div>
-      <div class="note info">
-        <svg class="ic"><use href="#i-info"/></svg>
-        <div><p>SSH 서버는 <strong>같은 설정이 여러 번 나오면 먼저 읽은 값</strong>을 씁니다. <code>sshd_config.d</code> 폴더의 파일은 이름순으로 읽히므로, 파일명을 <code>01-</code>로 시작해야 클라우드 이미지에 흔히 있는 <code>50-cloud-init.conf</code>(비밀번호 로그인 허용)보다 우선합니다.</p></div>
+      <div class="tw">
+        <table class="wrapcells">
+          <thead><tr><th>설정</th><th>뜻</th></tr></thead>
+          <tbody>
+            <tr><td><code>PubkeyAuthentication yes</code></td><td>키 로그인 허용</td></tr>
+            <tr><td><code>PasswordAuthentication no</code></td><td>비밀번호 로그인 차단</td></tr>
+            <tr><td><code>KbdInteractiveAuthentication no</code></td><td>키보드 입력 방식의 비밀번호 로그인도 차단 (우회 경로 막기)</td></tr>
+            <tr><td><code>PermitRootLogin no</code></td><td>root 계정으로 직접 로그인 차단</td></tr>
+          </tbody>
+        </table>
       </div>
+      <h4>파일 이름을 <code>01-</code>로 시작하는 이유</h4>
+      <p>SSH 서버는 <strong>같은 설정이 여러 번 나오면 처음 읽은 값</strong>을 씁니다. <code>sshd_config.d</code> 폴더의 파일은 이름순으로 읽히므로, 클라우드 서버에 흔히 있는 <code>50-cloud-init.conf</code>보다 앞 번호여야 내 설정이 이깁니다.</p>
+      <div class="order" role="img" aria-label="01-hardening.conf가 가장 먼저 읽혀 PasswordAuthentication no가 적용되고, 뒤의 50-cloud-init.conf와 sshd_config 본문의 yes는 무시된다">
+        <div class="ord-h">sshd가 설정을 읽는 순서 → 처음 나온 값만 적용</div>
+        <div class="ord-row win"><span class="ord-n">1번째</span><div class="ord-f"><code>sshd_config.d/01-hardening.conf</code><span>PasswordAuthentication no</span></div><span class="ord-tag">적용됨</span></div>
+        <div class="ord-row lose"><span class="ord-n">2번째</span><div class="ord-f"><code>sshd_config.d/50-cloud-init.conf</code><span>PasswordAuthentication yes</span></div><span class="ord-tag">무시됨</span></div>
+        <div class="ord-row lose"><span class="ord-n">3번째</span><div class="ord-f"><code>sshd_config</code> 본문<span>#PasswordAuthentication yes</span></div><span class="ord-tag">무시됨</span></div>
+      </div>
+      <p class="small">파일 이름을 <code>99-hardening.conf</code>로 바꿔서 같은 실험을 하면 <code>yes</code>가 적용되는 것을 직접 확인했습니다.</p>
     </li>
     <li>
       <div class="step-t">설정 문법 검사 후 적용</div>
       <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">라즈베리파이 OS · Debian · Ubuntu</span></div><pre><code>sudo sshd -t                    <span class="c"># 아무것도 안 나오면 정상</span>
 sudo systemctl restart ssh      <span class="c"># Fedora · RHEL · Arch는 sshd</span></code></pre></div>
+      <p><code>sshd -t</code>에서 오류가 나오면 재시작하지 말고 오타부터 고치세요. 오류가 있는 채로 재시작하면 SSH 서버가 켜지지 않을 수 있습니다.</p>
     </li>
     <li>
       <div class="step-t">실제로 적용됐는지 확인</div>
-      <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>sudo sshd -T | grep -Ei '^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin|pubkeyauthentication)'</code></pre></div>
-      <p><code>passwordauthentication no</code>, <code>permitrootlogin no</code>가 보이면 됩니다.</p>
+      <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>sudo sshd -T | grep -Ei '^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin|pubkeyauthentication) '</code></pre></div>
+      <div class="term" role="img" aria-label="sshd -T 출력 예시">
+        <div class="term-bar"><i></i><i></i><i></i><span>이렇게 나오면 정상</span></div>
+        <div class="term-body">
+          <div class="tl o">permitrootlogin no</div>
+          <div class="tl o">pubkeyauthentication yes</div>
+          <div class="tl good">passwordauthentication no</div>
+          <div class="tl o">kbdinteractiveauthentication no</div>
+        </div>
+      </div>
     </li>
     <li>
       <div class="step-t">새 터미널 창에서 접속 테스트</div>
       <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code><span class="c"># 1) 키로는 잘 들어가지는지</span>
 ssh <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span>
 
-<span class="c"># 2) 비밀번호로는 거부되는지 → "Permission denied (publickey)"가 나오면 정상</span>
+<span class="c"># 2) 비밀번호로는 거부되는지 → "Permission denied (publickey)."가 나오면 정상</span>
 ssh -o PubkeyAuthentication=no <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></pre></div>
       <p>둘 다 예상대로 동작하면 그때 기존 창을 닫아도 됩니다.</p>
     </li>
@@ -857,6 +1187,35 @@ ssh -o PubkeyAuthentication=no <span class="ph" data-ph="user">사용자명</spa
     <svg class="ic"><use href="#i-alert"/></svg>
     <div><p><code>PermitRootLogin no</code>는 root 계정으로 직접 로그인하는 것을 막습니다. root 계정 하나만 쓰는 서버라면 먼저 <code>sudo</code> 권한이 있는 일반 계정을 만들고, 그 계정에 키를 등록한 다음 적용하세요.</p></div>
   </div>
+
+  <h3><svg class="ic"><use href="#i-lock"/></svg>더 조이고 싶다면 <span class="opt">선택</span></h3>
+  <p>위 설정 파일(<code>01-hardening.conf</code>)에 줄을 추가하고, 3·4단계로 검사·재시작·확인합니다.</p>
+  <div class="tw">
+    <table class="wrapcells">
+      <thead><tr><th>추가할 줄</th><th>효과</th></tr></thead>
+      <tbody>
+        <tr><td><code>AllowUsers <span class="ph" data-ph="user">사용자명</span></code></td><td>적어 둔 계정만 SSH 로그인 가능. 여러 명이면 공백으로 구분합니다.</td></tr>
+        <tr><td><code>MaxAuthTries 3</code></td><td>한 번 연결에서 인증을 시도할 수 있는 횟수 (기본 6)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>특정 키를 <strong>집 네트워크에서만</strong> 쓸 수 있게 묶을 수도 있습니다. 서버의 <code>authorized_keys</code>에서 해당 줄 맨 앞에 옵션을 붙이면 됩니다.</p>
+  <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">~/.ssh/authorized_keys 한 줄 예시</span></div><pre><code>from="192.168.0.0/24",no-agent-forwarding ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA… macbook-pro</code></pre></div>
+  <p class="small"><code>from=</code>에 적은 주소 범위 밖에서는 이 키로 로그인할 수 없고, <code>no-agent-forwarding</code>은 이 접속을 통해 내 ssh-agent를 서버로 넘기지 못하게 합니다.</p>
+
+  <h4>무차별 대입 공격 자동 차단 (fail2ban)</h4>
+  <p>인터넷에 22번 포트를 열어 둔 서버라면, 로그인 실패가 반복되는 IP를 일정 시간 막아 주는 fail2ban을 함께 쓰면 좋습니다.</p>
+  <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Debian · Ubuntu · 라즈베리파이 OS</span></div><pre><code>sudo apt install -y fail2ban python3-systemd
+sudo nano /etc/fail2ban/jail.local</code></pre></div>
+  <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">/etc/fail2ban/jail.local</span></div><pre><code>[sshd]
+enabled  = true
+backend  = systemd
+maxretry = 5
+findtime = 10m
+bantime  = 1h</code></pre></div>
+  <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>sudo systemctl restart fail2ban
+sudo fail2ban-client status sshd     <span class="c"># 차단된 IP 목록 확인</span></code></pre></div>
+  <p class="small"><code>backend = systemd</code>는 최신 라즈베리파이 OS·Debian처럼 <code>/var/log/auth.log</code> 파일이 없는 시스템에서 꼭 필요합니다. 10분 안에 5번 실패한 IP를 1시간 동안 막는 설정입니다.</p>
 
   <h3><svg class="ic"><use href="#i-list"/></svg>지켜야 할 습관</h3>
   <ul>
@@ -871,19 +1230,19 @@ ssh -o PubkeyAuthentication=no <span class="ph" data-ph="user">사용자명</spa
 <section class="sec" id="manage">
   <div class="sec-k">06</div>
   <h2>키 관리 · 삭제</h2>
-  <p class="sec-d">기기를 팔거나 잃어버렸을 때, 퇴사·인계 등으로 접속 권한을 회수할 때, 키를 새로 바꿀 때 사용합니다.</p>
+  <p class="sec-d">기기를 팔거나 잃어버렸을 때, 접속 권한을 회수할 때, 키를 새로 바꿀 때 사용합니다.</p>
 
   <h3><svg class="ic"><use href="#i-list"/></svg>서버에 등록된 키 목록 보기</h3>
   <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>ssh-keygen -lf ~/.ssh/authorized_keys</code></pre></div>
   <div class="term" role="img" aria-label="등록된 키 목록 출력 예시">
-    <div class="term-bar"><i></i><i></i><i></i><span>출력 예시: 한 줄이 기기 하나</span></div>
+    <div class="term-bar"><i></i><i></i><i></i><span>실제 출력 형식 · 한 줄이 기기 하나</span></div>
     <div class="term-body">
-      <div class="tl o">256 SHA256:3fKqT9…xWm8 macbook-pro (ED25519)</div>
-      <div class="tl mark">256 SHA256:pQ9zLc…7aRe old-windows (ED25519)<span class="tag-n red">회수할 키</span></div>
-      <div class="tl o">256 SHA256:mR4wHd…c1Yb work-laptop (ED25519)</div>
+      <div class="tl o">256 SHA256:oNM21/34CggY9cNrb4EBX4Wimybu2u00v4qYIdOIVts macbook-pro (ED25519)</div>
+      <div class="tl mark">256 SHA256:q1BPwFLi0iFWA1suYND4WeAlIw/Oj3xToC4JWyw7ZIw old-windows (ED25519)<span class="tag-n red">회수할 키</span></div>
+      <div class="tl o">256 SHA256:Q6pRrcgvAqFhATVm2rAmSa4hh93G92vCFB49SYJxs7I work-laptop (ED25519)</div>
     </div>
   </div>
-  <p>끝에 붙은 이름이 키를 만들 때 <code>-C</code>로 넣은 메모입니다. 내 PC의 키가 어느 줄인지 확실히 알고 싶다면 내 PC에서 지문을 출력해 비교하세요.</p>
+  <p>끝에 붙은 이름이 키를 만들 때 <code>-C</code>로 넣은 메모입니다. 내 PC의 키가 어느 줄인지 확실히 알고 싶다면 내 PC에서 지문을 출력해 비교하세요. 앞의 <code>SHA256:…</code> 값이 같으면 같은 키입니다.</p>
   <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh-keygen -lf ~/.ssh/id_ed25519.pub</code></pre></div>
 
   <h3><svg class="ic"><use href="#i-trash"/></svg>특정 기기의 접속 권한만 회수</h3>
@@ -891,15 +1250,18 @@ ssh -o PubkeyAuthentication=no <span class="ph" data-ph="user">사용자명</spa
   <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code><span class="c"># 1) 백업</span>
 cp ~/.ssh/authorized_keys ~/.ssh/authorized_keys.bak
 
-<span class="c"># 2) 지울 줄이 맞는지 미리 확인</span>
+<span class="c"># 2) 지울 줄이 맞는지 미리 확인 (줄 번호와 함께 표시)</span>
 grep -n "old-windows" ~/.ssh/authorized_keys
 
 <span class="c"># 3) 그 이름이 들어간 줄 삭제</span>
-sed -i '/old-windows/d' ~/.ssh/authorized_keys</code></pre></div>
+sed -i '/old-windows/d' ~/.ssh/authorized_keys
+
+<span class="c"># 4) 남은 키 확인</span>
+ssh-keygen -lf ~/.ssh/authorized_keys</code></pre></div>
   <p>편집기로 직접 지우고 싶다면 <code>nano ~/.ssh/authorized_keys</code>로 연 뒤, 지울 줄에 커서를 두고 <kbd>Ctrl</kbd>+<kbd>K</kbd>(한 줄 잘라내기) → <kbd>Ctrl</kbd>+<kbd>O</kbd> → <kbd>Enter</kbd> → <kbd>Ctrl</kbd>+<kbd>X</kbd>로 저장합니다.</p>
   <div class="note warn">
     <svg class="ic"><use href="#i-alert"/></svg>
-    <div><p><code>sed</code> 명령어는 입력한 글자가 <strong>들어간 줄을 모두</strong> 지웁니다. 2번에서 지울 줄만 나오는지 꼭 확인하세요.</p></div>
+    <div><p><code>sed</code>는 입력한 글자가 <strong>들어간 줄을 모두</strong> 지웁니다. 2번에서 지울 줄만 나오는지 꼭 확인하세요. 잘못 지웠다면 <code>cp ~/.ssh/authorized_keys.bak ~/.ssh/authorized_keys</code>로 되돌립니다.</p></div>
   </div>
 
   <h4>모든 기기의 키를 한꺼번에 지우기</h4>
@@ -910,111 +1272,105 @@ sed -i '/old-windows/d' ~/.ssh/authorized_keys</code></pre></div>
   </div>
 
   <h3><svg class="ic"><use href="#i-refresh"/></svg>키 교체하기 (새 키로 바꾸기)</h3>
-  <p>개인키가 유출됐을 수 있거나, 오래된 키를 정리할 때의 안전한 순서입니다. 순서를 바꾸면 중간에 접속이 끊길 수 있습니다.</p>
+  <p>개인키가 유출됐을 수 있거나, 오래된 키를 정리할 때의 안전한 순서입니다. <strong>새 키로 접속이 확인된 뒤에 옛 키를 지워야</strong> 중간에 접속이 끊기지 않습니다.</p>
   <ol class="steps">
     <li><div class="step-t">새 키를 다른 이름으로 만들기</div>
       <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_new -C "<span class="ph" data-ph="label">내기기이름</span>-2026"</code></pre></div>
     </li>
-    <li><div class="step-t">새 공개키를 모든 서버에 등록</div><p>4단계 방법으로 <code>id_ed25519_new.pub</code>를 등록합니다. (예: <code>ssh-copy-id -i ~/.ssh/id_ed25519_new.pub …</code>)</p></li>
-    <li><div class="step-t">새 키로 접속되는지 확인</div>
-      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -i ~/.ssh/id_ed25519_new <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></pre></div>
+    <li><div class="step-t">새 공개키를 모든 서버에 등록</div>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS · Linux</span></div><pre><code>ssh-copy-id -i ~/.ssh/id_ed25519_new.pub <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></pre></div>
+      <p>Windows라면 4단계 방법 B에서 파일 이름만 <code>id_ed25519_new.pub</code>로 바꿔 실행합니다.</p>
     </li>
-    <li><div class="step-t">각 서버에서 옛 키 줄 삭제</div><p>위의 "특정 기기의 접속 권한만 회수" 방법을 그대로 씁니다.</p></li>
-    <li><div class="step-t">내 PC에서 옛 키 파일 삭제</div>
-      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS · Linux</span></div><pre><code>rm ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub</code></pre></div>
-      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Windows PowerShell</span></div><pre><code>Remove-Item $env:USERPROFILE\.ssh\id_ed25519, $env:USERPROFILE\.ssh\id_ed25519.pub</code></pre></div>
-      <p>새 키를 기본 이름으로 쓰고 싶다면 이후에 <code>id_ed25519_new</code>를 <code>id_ed25519</code>로 이름을 바꾸면 됩니다 (<code>.pub</code>도 함께).</p>
+    <li><div class="step-t">새 키로 접속되는지 확인</div>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -i ~/.ssh/id_ed25519_new -o IdentitiesOnly=yes <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></pre></div>
+      <p class="small"><code>IdentitiesOnly=yes</code>를 붙여야 옛 키로 몰래 접속되는 일 없이 새 키만으로 시험할 수 있습니다.</p>
+    </li>
+    <li><div class="step-t">각 서버에서 옛 키 줄 삭제</div><p>위의 "특정 기기의 접속 권한만 회수" 방법을 그대로 씁니다. 옛 키의 메모(<code>-C</code> 이름)로 찾으면 됩니다.</p></li>
+    <li><div class="step-t">내 PC에서 옛 키를 지우고 새 키를 기본 이름으로</div>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS · Linux</span></div><pre><code>rm ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub
+mv ~/.ssh/id_ed25519_new ~/.ssh/id_ed25519
+mv ~/.ssh/id_ed25519_new.pub ~/.ssh/id_ed25519.pub</code></pre></div>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Windows PowerShell</span></div><pre><code>Remove-Item $env:USERPROFILE\.ssh\id_ed25519, $env:USERPROFILE\.ssh\id_ed25519.pub
+Rename-Item $env:USERPROFILE\.ssh\id_ed25519_new id_ed25519
+Rename-Item $env:USERPROFILE\.ssh\id_ed25519_new.pub id_ed25519.pub</code></pre></div>
+      <p class="small">ssh-agent를 쓰고 있다면 <code>ssh-add -D</code>로 옛 키를 비운 뒤 새 키를 다시 <code>ssh-add</code> 하세요.</p>
     </li>
   </ol>
+
+  <h3><svg class="ic"><use href="#i-key"/></svg>공개키 파일(.pub)을 잃어버렸을 때</h3>
+  <p>개인키만 남아 있다면 공개키는 언제든 다시 만들 수 있습니다. 키 암호가 걸려 있으면 암호를 묻습니다. 메모(<code>-C</code> 이름)도 그대로 살아납니다.</p>
+  <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS · Linux</span></div><pre><code>ssh-keygen -y -f ~/.ssh/id_ed25519 &gt; ~/.ssh/id_ed25519.pub</code></pre></div>
+  <p class="small">반대로 개인키를 잃어버렸다면 되살릴 방법이 없습니다. 새 키를 만들어 다시 등록하고, 서버에서는 옛 공개키 줄을 지우세요.</p>
 </section>
 
 <!-- ═════════ 07 TROUBLESHOOT ═════════ -->
 <section class="sec" id="troubleshoot">
   <div class="sec-k">07</div>
   <h2>문제 해결</h2>
-  <p class="sec-d">화면에 뜬 오류 메시지로 찾아보세요. 어떤 문제든 <code>ssh -v 사용자명@IP주소</code>로 접속하면 어디서 막혔는지 자세한 과정이 출력됩니다.</p>
+  <p class="sec-d">접속이 안 되면 화면에 뜬 메시지로 어느 단계에서 막혔는지 먼저 찾으세요. 카드를 누르면 해당 해결 방법으로 이동합니다.</p>
 
-  <div class="ts-group">키를 등록했는데 접속이 안 될 때</div>
+  <div class="diag">
+    <div class="diag-start"><svg class="ic"><use href="#i-term"/></svg><span><b>ssh 사용자명@IP주소</b> 를 실행했더니…</span></div>
+    <div class="diag-down"><svg class="ic"><use href="#i-arrow"/></svg></div>
+    <div class="stage">
+      <div class="stage-h"><span class="stage-k">1</span>연결 단계 <small>서버까지 닿지 못함</small></div>
+      <div class="sym-grid">
+        <a class="sym" href="#ts-timeout"><code>Connection timed out</code><span>IP가 틀렸거나 다른 네트워크</span><span class="go">확인하기 →</span></a>
+        <a class="sym" href="#ts-refused"><code>Connection refused</code><span>서버의 SSH가 꺼져 있음</span><span class="go">확인하기 →</span></a>
+        <a class="sym" href="#ts-negotiate"><code>Unable to negotiate</code><span>너무 오래된 장비</span><span class="go">확인하기 →</span></a>
+      </div>
+    </div>
+    <div class="diag-down"><svg class="ic"><use href="#i-arrow"/></svg></div>
+    <div class="stage">
+      <div class="stage-h"><span class="stage-k">2</span>서버 확인 단계 <small>호스트 키 문제</small></div>
+      <div class="sym-grid">
+        <a class="sym" href="#ts-hostchanged"><code>REMOTE HOST IDENTIFICATION HAS CHANGED</code><span>서버를 재설치했거나 가짜 서버</span><span class="go">확인하기 →</span></a>
+      </div>
+    </div>
+    <div class="diag-down"><svg class="ic"><use href="#i-arrow"/></svg></div>
+    <div class="stage">
+      <div class="stage-h"><span class="stage-k">3</span>로그인 단계 <small>키 인증 문제</small></div>
+      <div class="sym-grid">
+        <a class="sym" href="#ts-password"><code>user@host's password:</code><span>키가 거부되어 비밀번호로 넘어감</span><span class="go">확인하기 →</span></a>
+        <a class="sym" href="#ts-denied"><code>Permission denied (publickey)</code><span>서버에 없는 키를 보냄</span><span class="go">확인하기 →</span></a>
+        <a class="sym" href="#ts-unprotected"><code>UNPROTECTED PRIVATE KEY FILE</code><span>내 PC의 개인키 권한 문제</span><span class="go">확인하기 →</span></a>
+        <a class="sym" href="#ts-format"><code>Load key … invalid format</code><span>키 파일이 깨졌거나 다른 형식</span><span class="go">확인하기 →</span></a>
+        <a class="sym" href="#ts-toomany"><code>Too many authentication failures</code><span>agent에 키가 너무 많음</span><span class="go">확인하기 →</span></a>
+        <a class="sym" href="#ts-config"><code>Bad owner or permissions on …/config</code><span>config 파일 권한 문제</span><span class="go">확인하기 →</span></a>
+      </div>
+    </div>
+  </div>
+  <p>어떤 문제든 <code>ssh -v 사용자명@IP주소</code>로 접속하면 어디서 막혔는지 과정이 자세히 출력됩니다. <code>-vv</code>, <code>-vvv</code>로 갈수록 더 자세해집니다.</p>
 
-  <details class="ts" id="ts-password" open>
-    <summary><span>키를 등록했는데 계속 비밀번호를 물어봐요<span class="ts-msg">user@host's password:</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
+  <div class="ts-group">1 · 연결 단계</div>
+
+  <details class="ts" id="ts-timeout">
+    <summary><span>응답 없이 시간이 초과돼요<span class="ts-msg">ssh: connect to host … port 22: Connection timed out / No route to host</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
     <div class="ts-body">
-      <p><span class="lbl">원인</span> 가장 흔한 원인은 서버 쪽 <strong>권한</strong>입니다. 홈 폴더, <code>.ssh</code> 폴더, <code>authorized_keys</code> 중 하나라도 다른 사람이 수정할 수 있게 열려 있거나 주인이 다르면, SSH는 보안을 위해 그 키를 무시합니다.</p>
-      <p><span class="lbl">해결</span> 서버에서 아래를 실행한 뒤 다시 접속해 보세요.</p>
-      <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>chmod go-w ~
-chmod 700 ~/.ssh
-chmod 600 ~/.ssh/authorized_keys
-chown -R "$USER":"$USER" ~/.ssh</code></pre></div>
-      <p>그래도 안 되면 서버 로그에서 거부 이유를 확인합니다. <code>bad ownership or modes</code>가 보이면 권한 문제가 맞습니다.</p>
-      <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>sudo journalctl -u ssh -n 30 --no-pager     <span class="c"># Fedora · RHEL · Arch는 -u sshd</span></code></pre></div>
-      <p>이 외에 확인할 것:</p>
+      <p><span class="lbl">원인</span>서버까지 닿지 못하고 있습니다. IP 주소가 틀렸거나, 서버가 꺼져 있거나, 다른 네트워크에 있거나, 방화벽이 막고 있는 경우입니다.</p>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ping <span class="ph" data-ph="host">IP주소</span>                   <span class="c"># 응답이 오는지 (Ctrl+C로 멈춤)</span>
+nc -vz <span class="ph" data-ph="host">IP주소</span> 22              <span class="c"># macOS · Linux: 22번 포트가 열려 있는지</span>
+Test-NetConnection <span class="ph" data-ph="host">IP주소</span> -Port 22   <span class="c"># Windows PowerShell</span></code></pre></div>
       <ul>
-        <li>공개키를 등록한 계정과 접속하는 계정이 같은지 (<code>pi</code>에 등록하고 <code>ubuntu</code>로 접속하면 안 됨)</li>
-        <li>붙여 넣은 공개키가 중간에 줄바꿈 없이 한 줄인지</li>
-        <li>서버가 Windows이고 관리자 계정이라면 → <a href="#ts-windows">Windows 서버 항목</a></li>
+        <li>서버에서 <code>hostname -I</code>로 IP가 바뀌지 않았는지 확인합니다. 공유기가 IP를 새로 줬을 수 있습니다. 공유기 설정에서 고정 IP(DHCP 예약)를 걸어 두면 편합니다.</li>
+        <li>내 PC와 서버가 같은 공유기(같은 Wi-Fi)에 연결돼 있는지 확인합니다. 회사·카페 Wi-Fi는 기기 간 통신을 막는 경우가 많습니다.</li>
+        <li>집 밖에서 접속하려면 공유기 포트포워딩이나 VPN(Tailscale, WireGuard 등)이 필요합니다. 인터넷에 22번 포트를 그대로 연다면 <a href="#no-password">비밀번호 로그인 끄기</a>와 fail2ban을 먼저 적용하세요.</li>
       </ul>
     </div>
   </details>
 
-  <details class="ts">
-    <summary><span>Permission denied (publickey) 오류<span class="ts-msg">user@host: Permission denied (publickey).</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
-    <div class="ts-body">
-      <p><span class="lbl">원인</span> 서버가 비밀번호 로그인을 꺼 둔 상태인데, 내가 보낸 키가 서버 목록에 없습니다. 키가 등록되지 않았거나, 다른 키를 보내고 있거나, 사용자명이 틀린 경우입니다.</p>
-      <p><span class="lbl">확인</span> 자세한 로그에서 어떤 키를 보내는지 확인합니다.</p>
-      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -v <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span>
-<span class="c"># "Offering public key: … ED25519 …"  → 이 키를 보냈다는 뜻</span>
-<span class="c"># "Server accepts key"                → 서버가 키를 받아들였다는 뜻</span></code></pre></div>
-      <ul>
-        <li><code>Offering public key</code> 줄이 아예 없다면 키 파일이 기본 위치에 없는 것입니다. <code>-i ~/.ssh/키파일</code>로 직접 지정하세요.</li>
-        <li>키를 보냈는데 거부됐다면 서버의 <code>authorized_keys</code>에 그 키가 없는 것입니다. 4단계를 다시 하세요.</li>
-        <li>이미 비밀번호 로그인을 꺼서 등록할 수 없다면, 이미 접속되는 다른 기기에서 방법 C로 추가하거나 서버 콘솔을 이용하세요.</li>
-      </ul>
-    </div>
-  </details>
-
-  <details class="ts">
-    <summary><span>개인키 권한이 너무 열려 있다는 경고<span class="ts-msg">WARNING: UNPROTECTED PRIVATE KEY FILE! / bad permissions</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
-    <div class="ts-body">
-      <p><span class="lbl">원인</span> 이번엔 서버가 아니라 <strong>내 PC</strong>의 개인키 파일 권한 문제입니다. 다른 사용자도 읽을 수 있는 개인키는 SSH가 사용을 거부합니다. 키를 USB나 다른 폴더에서 복사해 왔을 때 자주 생깁니다.</p>
-      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS · Linux</span></div><pre><code>chmod 600 ~/.ssh/id_ed25519</code></pre></div>
-      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Windows PowerShell</span></div><pre><code>icacls $env:USERPROFILE\.ssh\id_ed25519 /inheritance:r
-icacls $env:USERPROFILE\.ssh\id_ed25519 /grant:r "$($env:USERNAME):(F)"</code></pre></div>
-      <p>Windows 명령어는 상속된 권한을 모두 끊고, 내 계정에만 권한을 주는 것입니다.</p>
-    </div>
-  </details>
-
-  <details class="ts">
-    <summary><span>너무 많은 인증 실패로 끊겨요<span class="ts-msg">Received disconnect: Too many authentication failures</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
-    <div class="ts-body">
-      <p><span class="lbl">원인</span> ssh-agent에 키가 여러 개 들어 있으면 SSH가 하나씩 차례로 시도하다가 서버의 시도 횟수 제한(보통 6회)에 걸립니다.</p>
-      <p><span class="lbl">해결</span> 쓸 키 하나만 지정해서 보냅니다.</p>
-      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></pre></div>
-      <p>매번 입력하기 번거롭다면 <a href="#tips">8단계</a>의 <code>~/.ssh/config</code>에 <code>IdentitiesOnly yes</code>를 넣어 두세요.</p>
-    </div>
-  </details>
-
-  <details class="ts" id="ts-windows">
-    <summary><span>Windows 서버에 등록했는데 안 돼요<span class="ts-msg">관리자(Administrators) 계정으로 접속할 때</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
-    <div class="ts-body">
-      <p><span class="lbl">원인</span> Windows의 OpenSSH 서버는 관리자 그룹 계정의 키를 개인 폴더가 아니라 <code>C:\ProgramData\ssh\administrators_authorized_keys</code>에서 읽습니다. 또 이 파일은 관리자와 SYSTEM만 접근할 수 있어야 합니다.</p>
-      <p><span class="lbl">해결</span> 서버(Windows)의 관리자 PowerShell에서 공개키를 그 파일에 추가하고 권한을 맞춥니다.</p>
-      <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Windows · 관리자 PowerShell</span></div><pre><code>Add-Content -Force -Path C:\ProgramData\ssh\administrators_authorized_keys -Value '여기에 공개키 한 줄 붙여넣기'
-icacls.exe C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant "Administrators:F" /grant "SYSTEM:F"</code></pre></div>
-      <p>관리자가 아닌 일반 계정이라면 그 계정의 <code>C:\Users\&lt;이름&gt;\.ssh\authorized_keys</code>를 씁니다.</p>
-    </div>
-  </details>
-
-  <div class="ts-group">서버에 연결 자체가 안 될 때</div>
-
-  <details class="ts">
+  <details class="ts" id="ts-refused">
     <summary><span>연결이 거부돼요<span class="ts-msg">ssh: connect to host … port 22: Connection refused</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
     <div class="ts-body">
-      <p><span class="lbl">원인</span> 서버까지는 닿았지만 SSH 서버가 꺼져 있거나 다른 포트를 쓰고 있습니다.</p>
+      <p><span class="lbl">원인</span>서버까지는 닿았지만 SSH 서버가 꺼져 있거나 다른 포트를 쓰고 있습니다.</p>
       <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code><span class="c"># SSH 서버 상태 확인 (active (running)이면 정상)</span>
 sudo systemctl status ssh
 
 <span class="c"># 꺼져 있다면 켜고, 부팅할 때 자동으로 켜지게 설정</span>
 sudo systemctl enable --now ssh
+
+<span class="c"># 어느 포트에서 기다리는지 확인</span>
+sudo ss -tlnp | grep ssh
 
 <span class="c"># 방화벽(UFW)을 쓴다면 SSH 허용</span>
 sudo ufw allow OpenSSH</code></pre></div>
@@ -1022,40 +1378,134 @@ sudo ufw allow OpenSSH</code></pre></div>
     </div>
   </details>
 
-  <details class="ts">
-    <summary><span>응답 없이 시간이 초과돼요<span class="ts-msg">Connection timed out / No route to host</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
+  <details class="ts" id="ts-negotiate">
+    <summary><span>오래된 장비에 접속이 안 돼요<span class="ts-msg">Unable to negotiate with … no matching host key type found. Their offer: ssh-rsa</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
     <div class="ts-body">
-      <p><span class="lbl">원인</span> 서버까지 닿지 못하고 있습니다. IP 주소가 틀렸거나, 서버가 꺼져 있거나, 다른 네트워크에 있거나, 방화벽이 막고 있는 경우입니다.</p>
+      <p><span class="lbl">원인</span>오래된 공유기·NAS·네트워크 장비가 지금은 안전하지 않아 기본으로 꺼진 <code>ssh-rsa</code>(SHA-1) 방식만 지원하는 경우입니다.</p>
+      <p><span class="lbl">해결</span>가장 좋은 방법은 장비의 펌웨어를 업데이트하는 것입니다. 당장 접속해야 한다면 그 장비에 한해서만 옛 방식을 허용합니다.</p>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></pre></div>
+      <p class="small">이런 장비는 Ed25519 키도 모를 수 있으니, 그 장비용으로 <code>ssh-keygen -t rsa -b 4096 -f ~/.ssh/id_rsa_old</code> 키를 따로 만들어 쓰세요. 인터넷에 노출된 장비라면 이 방법을 쓰지 마세요.</p>
+    </div>
+  </details>
+
+  <div class="ts-group">2 · 서버 확인 단계</div>
+
+  <details class="ts" id="ts-hostchanged">
+    <summary><span>서버 정보가 바뀌었다는 경고<span class="ts-msg">WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
+    <div class="ts-body">
+      <p><span class="lbl">원인</span>내 PC의 <code>known_hosts</code>에 저장된 서버의 호스트 키와 지금 서버의 호스트 키가 다릅니다. 라즈베리파이를 다시 포맷했거나, 서버 OS를 재설치했거나, 공유기가 같은 IP를 다른 기기에 줬을 때 생깁니다.</p>
+      <p><span class="lbl">해결</span>서버를 재설치한 게 확실하다면, 내 PC에서 해당 서버의 옛 지문을 지우고 다시 접속합니다. 이후 처음 접속할 때처럼 <code>yes</code>를 입력하면 됩니다.</p>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh-keygen -R <span class="ph" data-ph="host">IP주소</span>
+
+<span class="c"># 22번이 아닌 포트로 접속하던 서버라면 (예: 2222)</span>
+ssh-keygen -R "[<span class="ph" data-ph="host">IP주소</span>]:2222"</code></pre></div>
+      <div class="note danger">
+        <svg class="ic"><use href="#i-stop"/></svg>
+        <div><p>서버를 바꾼 적이 <strong>없는데</strong> 이 경고가 떴다면, 누군가 중간에서 통신을 가로채는 <strong>중간자 공격</strong>일 수 있습니다. 지문을 지우지 말고, 서버 화면에서 <code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code>로 진짜 지문부터 확인하세요.</p></div>
+      </div>
+    </div>
+  </details>
+
+  <div class="ts-group">3 · 로그인 단계</div>
+
+  <details class="ts" id="ts-password" open>
+    <summary><span>키를 등록했는데 계속 비밀번호를 물어봐요<span class="ts-msg">user@host's password:</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
+    <div class="ts-body">
+      <p><span class="lbl">원인</span>가장 흔한 원인은 서버 쪽 <strong>권한</strong>입니다. 홈 폴더, <code>.ssh</code> 폴더, <code>authorized_keys</code> 중 하나라도 다른 사람이 수정할 수 있게 열려 있거나 주인이 다르면, SSH는 보안을 위해 그 키를 무시하고 비밀번호로 넘어갑니다.</p>
+      <p><span class="lbl">해결</span>서버에서 아래를 실행한 뒤 다시 접속해 보세요.</p>
+      <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>chmod go-w ~
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/authorized_keys
+chown -R "$(id -un)":"$(id -gn)" ~/.ssh</code></pre></div>
+      <p>그래도 안 되면 서버 로그에서 거부 이유를 확인합니다. <code>bad ownership or modes</code>가 보이면 권한 문제가 맞습니다.</p>
+      <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>sudo journalctl -u ssh -n 30 --no-pager     <span class="c"># Fedora · RHEL · Arch는 -u sshd</span></code></pre></div>
+      <p>이 외에 확인할 것:</p>
       <ul>
-        <li>내 PC에서 <code>ping <span class="ph" data-ph="host">IP주소</span></code>로 응답이 오는지 확인합니다.</li>
-        <li>서버에서 <code>hostname -I</code>로 IP가 바뀌지 않았는지 확인합니다. 공유기가 IP를 새로 줬을 수 있습니다. 공유기 설정에서 고정 IP(DHCP 예약)를 걸어 두면 편합니다.</li>
-        <li>내 PC와 서버가 같은 공유기(같은 Wi-Fi)에 연결돼 있는지 확인합니다. 회사·카페 Wi-Fi는 기기 간 통신을 막는 경우가 많습니다.</li>
-        <li>집 밖에서 접속하려면 공유기 포트포워딩이나 VPN(Tailscale, WireGuard 등)이 필요합니다. 인터넷에 22번 포트를 그대로 여는 경우 <a href="#no-password">비밀번호 로그인 끄기</a>를 먼저 적용하세요.</li>
+        <li>공개키를 등록한 계정과 접속하는 계정이 같은지 (<code>pi</code>에 등록하고 <code>ubuntu</code>로 접속하면 안 됨)</li>
+        <li><code>ssh-keygen -lf ~/.ssh/authorized_keys</code>로 내 키가 정말 들어 있는지</li>
+        <li>서버가 Windows이고 관리자 계정이라면 → <a href="#ts-windows">Windows 서버 항목</a></li>
       </ul>
     </div>
   </details>
 
-  <details class="ts">
-    <summary><span>서버 정보가 바뀌었다는 경고<span class="ts-msg">WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
+  <details class="ts" id="ts-denied">
+    <summary><span>Permission denied (publickey) 오류<span class="ts-msg">user@host: Permission denied (publickey).</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
     <div class="ts-body">
-      <p><span class="lbl">원인</span> 내 PC의 <code>known_hosts</code>에 저장된 서버 지문과 지금 서버의 지문이 다릅니다. 라즈베리파이를 다시 포맷했거나, 서버 OS를 재설치했거나, 공유기가 같은 IP를 다른 기기에 줬을 때 생깁니다.</p>
-      <p><span class="lbl">해결</span> 서버를 재설치한 게 확실하다면, 내 PC에서 해당 서버의 옛 지문을 지우고 다시 접속합니다.</p>
-      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh-keygen -R <span class="ph" data-ph="host">IP주소</span></code></pre></div>
-      <div class="note danger">
-        <svg class="ic"><use href="#i-stop"/></svg>
-        <div><p>서버를 바꾼 적이 <strong>없는데</strong> 이 경고가 떴다면, 누군가 중간에서 통신을 가로채는 <strong>중간자 공격</strong>일 수 있습니다. 지문을 지우지 말고 네트워크 환경부터 확인하세요.</p></div>
-      </div>
+      <p><span class="lbl">원인</span>서버가 비밀번호 로그인을 꺼 둔 상태인데, 내가 보낸 키가 서버 목록에 없습니다. 키가 등록되지 않았거나, 다른 키를 보내고 있거나, 사용자명이 틀린 경우입니다.</p>
+      <p><span class="lbl">확인</span>자세한 로그에서 어떤 키를 보내는지 확인합니다.</p>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -v <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span>
+<span class="c"># "Offering public key: … ED25519 …"  → 이 키를 보냈다는 뜻</span>
+<span class="c"># "Server accepts key"                → 서버가 키를 받아들였다는 뜻</span>
+<span class="c"># "Authentications that can continue: publickey" → 비밀번호 로그인은 꺼져 있음</span></code></pre></div>
+      <ul>
+        <li><code>Offering public key</code> 줄이 아예 없다면 키 파일이 기본 위치에 없는 것입니다. <code>-i ~/.ssh/키파일</code>로 직접 지정하세요.</li>
+        <li>키를 보냈는데 거부됐다면 서버의 <code>authorized_keys</code>에 그 키가 없는 것입니다. 지문을 비교해 보세요 (<a href="#manage">6단계</a>).</li>
+        <li>이미 비밀번호 로그인을 꺼서 등록할 수 없다면, 접속되는 다른 기기에서 방법 C로 추가하거나 서버 콘솔을 이용하세요.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="ts" id="ts-unprotected">
+    <summary><span>개인키 권한이 너무 열려 있다는 경고<span class="ts-msg">WARNING: UNPROTECTED PRIVATE KEY FILE! / bad permissions</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
+    <div class="ts-body">
+      <p><span class="lbl">원인</span>이번엔 서버가 아니라 <strong>내 PC</strong>의 개인키 파일 권한 문제입니다. 다른 사용자도 읽을 수 있는 개인키는 SSH가 사용을 거부합니다. 키를 USB나 다른 폴더에서 복사해 왔을 때 자주 생깁니다.</p>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS · Linux</span></div><pre><code>chmod 600 ~/.ssh/id_ed25519</code></pre></div>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Windows PowerShell</span></div><pre><code>icacls $env:USERPROFILE\.ssh\id_ed25519 /inheritance:r /grant:r "$($env:USERNAME):(F)"</code></pre></div>
+      <p>Windows 명령어는 상속된 권한을 모두 끊고, 내 계정에만 권한을 주는 것입니다.</p>
+    </div>
+  </details>
+
+  <details class="ts" id="ts-format">
+    <summary><span>키 파일을 읽지 못해요<span class="ts-msg">Load key "…/id_ed25519": invalid format</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
+    <div class="ts-body">
+      <p><span class="lbl">원인</span>개인키 파일 내용이 깨졌거나, OpenSSH가 모르는 형식입니다. 흔한 경우는 세 가지입니다.</p>
+      <ul>
+        <li>메모장 등으로 열었다가 저장하면서 줄바꿈이나 공백이 바뀐 경우 → 원본 파일을 다시 복사해 옵니다.</li>
+        <li>개인키 자리에 공개키(<code>.pub</code>)를 지정한 경우 → <code>-i</code>에는 확장자 없는 파일을 씁니다.</li>
+        <li>PuTTY에서 만든 <code>.ppk</code> 파일인 경우 → PuTTYgen에서 OpenSSH 형식으로 내보냅니다.</li>
+      </ul>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">putty-tools 설치 시</span></div><pre><code>puttygen mykey.ppk -O private-openssh -o ~/.ssh/id_ed25519</code></pre></div>
+      <p class="small">PuTTYgen 화면에서는 Load로 <code>.ppk</code>를 연 뒤 Conversions → Export OpenSSH key를 고르면 됩니다.</p>
+    </div>
+  </details>
+
+  <details class="ts" id="ts-toomany">
+    <summary><span>너무 많은 인증 실패로 끊겨요<span class="ts-msg">Received disconnect: Too many authentication failures</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
+    <div class="ts-body">
+      <p><span class="lbl">원인</span>ssh-agent에 키가 여러 개 들어 있으면 SSH가 하나씩 차례로 시도하다가 서버의 시도 횟수 제한(기본 6회)에 걸립니다.</p>
+      <p><span class="lbl">해결</span>쓸 키 하나만 지정해서 보냅니다.</p>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></pre></div>
+      <p>매번 입력하기 번거롭다면 <a href="#tips">8단계</a>의 <code>~/.ssh/config</code>에 <code>IdentitiesOnly yes</code>를 넣어 두세요.</p>
+    </div>
+  </details>
+
+  <details class="ts" id="ts-config">
+    <summary><span>config 파일 권한 오류<span class="ts-msg">Bad owner or permissions on /home/me/.ssh/config</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
+    <div class="ts-body">
+      <p><span class="lbl">원인</span>내 PC의 <code>~/.ssh/config</code>를 다른 사람도 수정할 수 있게 되어 있으면 SSH가 읽기를 거부합니다.</p>
+      <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS · Linux</span></div><pre><code>chmod 600 ~/.ssh/config</code></pre></div>
+    </div>
+  </details>
+
+  <details class="ts" id="ts-windows">
+    <summary><span>Windows 서버에 등록했는데 안 돼요<span class="ts-msg">관리자(Administrators) 계정으로 접속할 때</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
+    <div class="ts-body">
+      <p><span class="lbl">원인</span>Windows의 OpenSSH 서버는 관리자 그룹 계정의 키를 개인 폴더가 아니라 <code>C:\ProgramData\ssh\administrators_authorized_keys</code>에서 읽습니다. 또 이 파일은 관리자와 SYSTEM만 접근할 수 있어야 합니다.</p>
+      <p><span class="lbl">해결</span>서버(Windows)의 관리자 PowerShell에서 공개키를 그 파일에 추가하고 권한을 맞춥니다.</p>
+      <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Windows · 관리자 PowerShell</span></div><pre><code>Add-Content -Force -Path C:\ProgramData\ssh\administrators_authorized_keys -Value '여기에 공개키 한 줄 붙여넣기'
+icacls.exe C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant "*S-1-5-32-544:F" /grant "*S-1-5-18:F"</code></pre></div>
+      <p class="small"><code>*S-1-5-32-544</code>는 Administrators 그룹, <code>*S-1-5-18</code>은 SYSTEM 계정의 고유 번호입니다. 한국어 Windows처럼 그룹 이름이 다른 환경에서도 그대로 동작하도록 이름 대신 번호를 썼습니다. 관리자가 아닌 일반 계정이라면 그 계정의 <code>C:\Users\&lt;이름&gt;\.ssh\authorized_keys</code>를 씁니다.</p>
     </div>
   </details>
 
   <div class="ts-group">보안 사고 · 실수</div>
 
-  <details class="ts">
+  <details class="ts" id="ts-lockout">
     <summary><span>비밀번호 로그인을 껐더니 서버에 못 들어가요<span class="ts-msg">서버 잠김 복구</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
     <div class="ts-body">
-      <p><span class="lbl">해결</span> SSH가 아닌 다른 경로로 서버에 들어가야 합니다.</p>
+      <p><span class="lbl">해결</span>SSH가 아닌 다른 경로로 서버에 들어가야 합니다.</p>
       <ul>
-        <li><strong>라즈베리파이:</strong> 모니터와 키보드를 연결해 직접 로그인하거나, SD 카드를 다른 PC에 꽂아 <code>/home/사용자명/.ssh/authorized_keys</code>에 공개키를 추가합니다.</li>
+        <li><strong>라즈베리파이:</strong> 모니터와 키보드를 연결해 직접 로그인하거나, SD 카드를 다른 리눅스 PC에 꽂아 <code>/home/사용자명/.ssh/authorized_keys</code>에 공개키를 추가합니다.</li>
         <li><strong>클라우드 서버:</strong> 업체 웹사이트의 웹 콘솔(시리얼 콘솔)로 로그인합니다.</li>
       </ul>
       <p>들어간 뒤 공개키를 다시 등록하거나, 임시로 설정 파일을 치우고 SSH를 재시작합니다.</p>
@@ -1065,7 +1515,7 @@ sudo systemctl restart ssh</code></pre></div>
     </div>
   </details>
 
-  <details class="ts">
+  <details class="ts" id="ts-leak">
     <summary><span>개인키가 유출된 것 같아요<span class="ts-msg">즉시 대응 순서</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
     <div class="ts-body">
       <ol>
@@ -1074,15 +1524,12 @@ sudo systemctl restart ssh</code></pre></div>
         <li>내 PC에서 <strong>유출된 키 파일을 삭제</strong>합니다.</li>
         <li>서버의 <strong>접속 기록</strong>을 확인해 모르는 IP에서 들어온 흔적이 없는지 봅니다.</li>
       </ol>
-      <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code><span class="c"># 라즈베리파이 OS (Bookworm 이후) · 최신 Debian</span>
+      <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code><span class="c"># 라즈베리파이 OS · 최신 Debian (systemd 저널)</span>
 sudo journalctl -u ssh --since "7 days ago" | grep -E "Accepted|Failed"
 
 <span class="c"># /var/log/auth.log가 있는 시스템 (Ubuntu 등)</span>
-sudo grep -E "Accepted|Failed" /var/log/auth.log | tail -n 30
-
-<span class="c"># 최근 로그인 기록</span>
-last -n 20</code></pre></div>
-      <p>모르는 IP에서 <code>Accepted publickey</code>가 찍혀 있다면 이미 누군가 접속한 것입니다. 서버를 공유하는 사람에게 알리고, 중요한 서버라면 재설치를 검토하세요.</p>
+sudo grep -E "Accepted|Failed" /var/log/auth.log | tail -n 30</code></pre></div>
+      <p>모르는 IP에서 <code>Accepted publickey</code>가 찍혀 있다면 이미 누군가 접속한 것입니다. 서버를 함께 쓰는 사람에게 알리고, 중요한 서버라면 재설치를 검토하세요.</p>
     </div>
   </details>
 </section>
@@ -1101,7 +1548,11 @@ last -n 20</code></pre></div>
     IdentityFile ~/.ssh/id_ed25519
     IdentitiesOnly yes
     <span class="c"># Port 2222        ← 22번이 아닌 포트를 쓸 때만</span></code></pre></div>
-  <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh myserver</code></pre></div>
+  <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh myserver
+
+<span class="c"># 설정이 제대로 읽혔는지 확인 (실제 접속은 하지 않음)</span>
+ssh -G myserver | grep -Ei '^(hostname|user|port|identityfile) '</code></pre></div>
+  <p class="small">config는 위에서부터 읽으며 먼저 나온 값이 이깁니다. <code>Host *</code> 같은 공통 설정은 파일 맨 아래에 두세요.</p>
 
   <h3><svg class="ic"><use href="#i-key"/></svg>서버마다 다른 키 쓰기</h3>
   <p>회사 서버와 개인 라즈베리파이처럼 용도를 나누고 싶다면 키를 따로 만들고, config에서 연결해 줍니다.</p>
@@ -1119,18 +1570,32 @@ Host work
     IdentityFile ~/.ssh/id_work
     IdentitiesOnly yes</code></pre></div>
 
-  <h3><svg class="ic"><use href="#i-lock"/></svg>GitHub에도 같은 공개키 등록하기</h3>
-  <p>GitHub 웹사이트의 <strong>Settings → SSH and GPG keys → New SSH key</strong>에 <code>id_ed25519.pub</code> 내용을 붙여 넣으면, <code>git push</code>할 때도 비밀번호나 토큰 없이 인증됩니다.</p>
-  <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -T git@github.com
-<span class="c"># "Hi 사용자명! You've successfully authenticated…" 가 나오면 성공</span></code></pre></div>
+  <h3><svg class="ic"><use href="#i-arrow"/></svg>다른 서버를 거쳐 접속하기 (점프 호스트)</h3>
+  <p>바깥에서 바로 닿지 않는 내부 서버에, 중간 서버를 거쳐 한 번에 접속합니다. 키는 내 PC에만 있으면 되고 중간 서버에 복사할 필요가 없습니다.</p>
+  <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -J 사용자@중간서버 사용자@내부서버
 
-  <h3><svg class="ic"><use href="#i-arrow"/></svg>키는 SSH 말고도 쓰입니다</h3>
-  <p>한 번 등록한 키는 파일 전송(<code>scp</code>, <code>rsync</code>), VS Code Remote-SSH, Git 등 SSH를 쓰는 모든 도구에 그대로 적용됩니다.</p>
-  <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code><span class="c"># 내 PC의 파일을 서버 홈 폴더로 보내기</span>
+<span class="c"># config로 고정하려면</span>
+Host inner
+    HostName 10.0.0.20
+    User admin
+    ProxyJump myserver</code></pre></div>
+
+  <h3><svg class="ic"><use href="#i-lock"/></svg>GitHub에도 같은 공개키 등록하기</h3>
+  <p>3단계의 클립보드 복사 명령어로 공개키를 복사한 뒤, GitHub 웹사이트의 <strong>Settings → SSH and GPG keys → New SSH key</strong>에 붙여 넣으면 <code>git push</code>할 때도 비밀번호나 토큰 없이 인증됩니다.</p>
+  <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -T git@github.com
+<span class="c"># "Hi 사용자명! You've successfully authenticated, but GitHub does not provide shell access."</span>
+<span class="c"># 위 문장이 나오면 성공입니다.</span></code></pre></div>
+
+  <h3><svg class="ic"><use href="#i-folder"/></svg>파일 주고받기 · 다른 도구에서 쓰기</h3>
+  <p>한 번 등록한 키는 파일 전송(<code>scp</code>, <code>rsync</code>), VS Code Remote-SSH, Git 등 SSH를 쓰는 모든 도구에 그대로 적용됩니다. VS Code는 <code>~/.ssh/config</code>의 별명 목록을 그대로 보여 줍니다.</p>
+  <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code><span class="c"># 내 PC → 서버 홈 폴더로 파일 보내기</span>
 scp ./photo.jpg <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span>:~/
 
-<span class="c"># config에 별명을 만들어 뒀다면</span>
-scp ./photo.jpg myserver:~/</code></pre></div>
+<span class="c"># 서버 → 내 PC 현재 폴더로 가져오기</span>
+scp <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span>:~/backup.tar.gz .
+
+<span class="c"># 폴더를 바뀐 부분만 동기화 (macOS · Linux, config 별명 사용)</span>
+rsync -avz ./project/ myserver:~/project/</code></pre></div>
 </section>
 
 <!-- ═════════ 09 CHEATSHEET ═════════ -->
@@ -1142,21 +1607,32 @@ scp ./photo.jpg myserver:~/</code></pre></div>
     <table class="cheat">
       <thead><tr><th>하고 싶은 일</th><th>명령어</th><th>실행 위치</th></tr></thead>
       <tbody>
+        <tr class="grp"><td colspan="3">만들기 · 등록</td></tr>
         <tr><td>키 만들기</td><td><code>ssh-keygen -t ed25519 -C "<span class="ph" data-ph="label">내기기이름</span>"</code></td><td><span class="chip local">내 PC</span></td></tr>
         <tr><td>공개키 내용 보기</td><td><code>cat ~/.ssh/id_ed25519.pub</code></td><td><span class="chip local">내 PC</span></td></tr>
+        <tr><td>공개키 클립보드 복사</td><td><code>pbcopy &lt; ~/.ssh/id_ed25519.pub</code></td><td><span class="chip local">내 PC</span></td></tr>
         <tr><td>공개키 등록</td><td><code>ssh-copy-id <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></td><td><span class="chip local">내 PC</span></td></tr>
         <tr><td>접속</td><td><code>ssh <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></td><td><span class="chip local">내 PC</span></td></tr>
-        <tr><td>접속 과정 자세히 보기</td><td><code>ssh -v <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></td><td><span class="chip local">내 PC</span></td></tr>
+        <tr class="grp"><td colspan="3">확인 · 관리</td></tr>
         <tr><td>내 키 지문 보기</td><td><code>ssh-keygen -lf ~/.ssh/id_ed25519.pub</code></td><td><span class="chip local">내 PC</span></td></tr>
-        <tr><td>키 암호 바꾸기</td><td><code>ssh-keygen -p -f ~/.ssh/id_ed25519</code></td><td><span class="chip local">내 PC</span></td></tr>
-        <tr><td>agent에 키 등록</td><td><code>ssh-add ~/.ssh/id_ed25519</code></td><td><span class="chip local">내 PC</span></td></tr>
-        <tr><td>서버 옛 지문 지우기</td><td><code>ssh-keygen -R <span class="ph" data-ph="host">IP주소</span></code></td><td><span class="chip local">내 PC</span></td></tr>
         <tr><td>등록된 키 목록</td><td><code>ssh-keygen -lf ~/.ssh/authorized_keys</code></td><td><span class="chip server">서버</span></td></tr>
+        <tr><td>서버 호스트 키 지문</td><td><code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code></td><td><span class="chip server">서버</span></td></tr>
+        <tr><td>키 암호 바꾸기</td><td><code>ssh-keygen -p -f ~/.ssh/id_ed25519</code></td><td><span class="chip local">내 PC</span></td></tr>
+        <tr><td>공개키 다시 만들기</td><td><code>ssh-keygen -y -f ~/.ssh/id_ed25519</code></td><td><span class="chip local">내 PC</span></td></tr>
+        <tr><td>agent에 키 등록 · 확인</td><td><code>ssh-add ~/.ssh/id_ed25519
+ssh-add -l</code></td><td><span class="chip local">내 PC</span></td></tr>
+        <tr><td>config 적용값 확인</td><td><code>ssh -G myserver</code></td><td><span class="chip local">내 PC</span></td></tr>
+        <tr class="grp"><td colspan="3">문제 해결</td></tr>
+        <tr><td>접속 과정 자세히 보기</td><td><code>ssh -v <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></td><td><span class="chip local">내 PC</span></td></tr>
+        <tr><td>서버 옛 지문 지우기</td><td><code>ssh-keygen -R <span class="ph" data-ph="host">IP주소</span></code></td><td><span class="chip local">내 PC</span></td></tr>
         <tr><td>권한 바로잡기</td><td><code>chmod 700 ~/.ssh
 chmod 600 ~/.ssh/authorized_keys</code></td><td><span class="chip server">서버</span></td></tr>
-        <tr><td>SSH 설정 검사</td><td><code>sudo sshd -t</code></td><td><span class="chip server">서버</span></td></tr>
-        <tr><td>SSH 재시작</td><td><code>sudo systemctl restart ssh</code></td><td><span class="chip server">서버</span></td></tr>
+        <tr><td>SSH 서버 로그</td><td><code>sudo journalctl -u ssh -n 30</code></td><td><span class="chip server">서버</span></td></tr>
         <tr><td>IP 주소 확인</td><td><code>hostname -I</code></td><td><span class="chip server">서버</span></td></tr>
+        <tr class="grp"><td colspan="3">서버 설정</td></tr>
+        <tr><td>SSH 설정 검사</td><td><code>sudo sshd -t</code></td><td><span class="chip server">서버</span></td></tr>
+        <tr><td>실제 적용값 보기</td><td><code>sudo sshd -T</code></td><td><span class="chip server">서버</span></td></tr>
+        <tr><td>SSH 재시작</td><td><code>sudo systemctl restart ssh</code></td><td><span class="chip server">서버</span></td></tr>
       </tbody>
     </table>
   </div>
@@ -1167,7 +1643,7 @@ chmod 600 ~/.ssh/authorized_keys</code></td><td><span class="chip server">서버
   <div class="sec-k">10</div>
   <h2>최종 체크리스트</h2>
   <p class="sec-d">하나씩 체크하며 빠진 게 없는지 확인하세요. 체크 상태는 이 브라우저에 저장됩니다.</p>
-  <div class="progress"><div class="bar"><i id="ck-bar"></i></div><span><b id="ck-count">0</b> / <b id="ck-total">9</b> 완료</span></div>
+  <div class="progress"><div class="bar"><i id="ck-bar"></i></div><span><b id="ck-count">0</b> / <b id="ck-total">10</b> 완료</span></div>
   <ul class="check" id="ck-list">
     <li><label><input type="checkbox" id="ck-1"><span><code>ssh -V</code>로 내 PC에 SSH가 있는 것을 확인했다</span></label></li>
     <li><label><input type="checkbox" id="ck-2"><span>서버에 SSH가 켜져 있고 IP 주소를 알고 있다</span></label></li>
@@ -1175,13 +1651,23 @@ chmod 600 ~/.ssh/authorized_keys</code></td><td><span class="chip server">서버
     <li><label><input type="checkbox" id="ck-4"><span>키에 암호(passphrase)를 걸었고, ssh-agent로 편하게 쓰고 있다 <span class="opt">권장</span></span></label></li>
     <li><label><input type="checkbox" id="ck-5"><span>서버의 <code>authorized_keys</code>에 공개키를 등록했다</span></label></li>
     <li><label><input type="checkbox" id="ck-6"><span>서버 권한이 <code>~/.ssh</code> 700, <code>authorized_keys</code> 600이다</span></label></li>
-    <li><label><input type="checkbox" id="ck-7"><span>새 터미널에서 서버 비밀번호 없이 접속된다</span></label></li>
-    <li><label><input type="checkbox" id="ck-8"><span>서버의 비밀번호 로그인을 껐고, 새 창에서 키 접속을 다시 확인했다 <span class="opt">권장</span></span></label></li>
-    <li><label><input type="checkbox" id="ck-9"><span>개인키를 어디에도 공유하지 않았고, 쓰지 않는 키는 서버에서 지웠다</span></label></li>
+    <li><label><input type="checkbox" id="ck-7"><span>처음 접속할 때 서버 지문을 확인하고 <code>yes</code>를 입력했다</span></label></li>
+    <li><label><input type="checkbox" id="ck-8"><span>새 터미널에서 서버 비밀번호 없이 접속된다</span></label></li>
+    <li><label><input type="checkbox" id="ck-9"><span>서버의 비밀번호 로그인을 껐고, 새 창에서 키 접속을 다시 확인했다 <span class="opt">권장</span></span></label></li>
+    <li><label><input type="checkbox" id="ck-10"><span>개인키를 어디에도 공유하지 않았고, 쓰지 않는 키는 서버에서 지웠다</span></label></li>
   </ul>
-  <div class="note info">
-    <svg class="ic"><use href="#i-info"/></svg>
-    <div><p class="note-t">권한 숫자 읽는 법</p><p><code>700</code>은 "주인만 읽기·쓰기·열기 가능", <code>600</code>은 "주인만 읽기·쓰기 가능"이라는 뜻입니다. 앞자리부터 주인 / 같은 그룹 / 나머지 사람의 권한이며, 읽기 4 + 쓰기 2 + 실행 1을 더한 값입니다.</p></div>
+
+  <h3 id="perm-numbers"><svg class="ic"><use href="#i-info"/></svg>권한 숫자 읽는 법</h3>
+  <p><code>ls -la</code>의 <code>-rw-------</code> 같은 표시와 <code>chmod 600</code>의 숫자는 같은 뜻입니다. 세 자리는 앞에서부터 <strong>주인 / 같은 그룹 / 나머지 사람</strong>의 권한이고, 각 자리는 읽기(r) 4 + 쓰기(w) 2 + 실행·열기(x) 1을 더한 값입니다.</p>
+  <div class="tw">
+    <table>
+      <thead><tr><th>숫자</th><th>ls 표시</th><th>주인</th><th>그룹</th><th>나머지</th><th>쓰는 곳</th></tr></thead>
+      <tbody>
+        <tr><td><code>700</code></td><td><code>drwx------</code></td><td>읽기·쓰기·열기</td><td>없음</td><td>없음</td><td><code>~/.ssh</code> 폴더</td></tr>
+        <tr><td><code>600</code></td><td><code>-rw-------</code></td><td>읽기·쓰기</td><td>없음</td><td>없음</td><td>개인키, <code>authorized_keys</code>, <code>config</code></td></tr>
+        <tr><td><code>644</code></td><td><code>-rw-r--r--</code></td><td>읽기·쓰기</td><td>읽기</td><td>읽기</td><td>공개키, <code>known_hosts</code></td></tr>
+      </tbody>
+    </table>
   </div>
 </section>
 
@@ -1194,6 +1680,8 @@ chmod 600 ~/.ssh/authorized_keys</code></td><td><span class="chip server">서버
 </footer>
 
 </div>
+
+<button class="totop" id="totop" type="button" hidden><svg class="ic"><use href="#i-arrow"/></svg>목차</button>
 
 <script>
 (function () {
@@ -1262,37 +1750,44 @@ chmod 600 ~/.ssh/authorized_keys</code></td><td><span class="chip server">서버
     head.appendChild(btn);
   });
 
-  /* Tabs */
-  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
-  function select(tab) {
-    tabs.forEach(function (t) {
-      var on = t === tab;
-      t.setAttribute('aria-selected', on ? 'true' : 'false');
-      t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+  /* Tabs (independent groups) */
+  document.querySelectorAll('[role="tablist"]').forEach(function (list) {
+    var group = list.getAttribute('data-group');
+    var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
+    function select(tab, save) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+      if (save) store.set('sshguide.tab.' + group, tab.id);
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { select(t, true); });
+      t.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!d) return;
+        var next = tabs[(i + d + tabs.length) % tabs.length];
+        select(next, true); next.focus(); e.preventDefault();
+      });
     });
-    store.set('sshguide.tab', tab.id);
-  }
-  tabs.forEach(function (t, i) {
-    t.addEventListener('click', function () { select(t); });
-    t.addEventListener('keydown', function (e) {
-      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (!d) return;
-      var next = tabs[(i + d + tabs.length) % tabs.length];
-      select(next); next.focus(); e.preventDefault();
-    });
+    var saved = document.getElementById(store.get('sshguide.tab.' + group) || '');
+    if (saved && tabs.indexOf(saved) > -1) select(saved, false);
+    else if (group === 'reg' && /Windows/i.test(navigator.userAgent)) select(document.getElementById('tab-b'), false);
   });
-  var savedTab = document.getElementById(store.get('sshguide.tab') || '');
-  if (savedTab && tabs.indexOf(savedTab) > -1) select(savedTab);
-  else if (/Windows/i.test(navigator.userAgent)) select(document.getElementById('tab-b'));
 
   /* Open troubleshooting item when linked */
-  function openFromHash() {
-    var el = location.hash && document.getElementById(location.hash.slice(1));
+  function openTarget(id) {
+    var el = id && document.getElementById(id);
     if (el && el.tagName === 'DETAILS') el.open = true;
   }
-  window.addEventListener('hashchange', openFromHash);
-  openFromHash();
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (a) openTarget(a.getAttribute('href').slice(1));
+  });
+  window.addEventListener('hashchange', function () { openTarget(location.hash.slice(1)); });
+  openTarget(location.hash.slice(1));
 
   /* Checklist */
   var boxes = document.querySelectorAll('#ck-list input[type="checkbox"]');
@@ -1327,6 +1822,18 @@ chmod 600 ~/.ssh/authorized_keys</code></td><td><span class="chip server">서버
     }, { rootMargin: '-15% 0px -75% 0px' });
     document.querySelectorAll('main > .sec').forEach(function (s) { io.observe(s); });
   }
+
+  /* Back to contents */
+  var totop = document.getElementById('totop');
+  var toc = document.getElementById('toc');
+  function onScroll() { totop.hidden = window.scrollY < 900; }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  totop.addEventListener('click', function () {
+    if (window.matchMedia('(min-width: 1080px)').matches) window.scrollTo({ top: 0 });
+    else toc.scrollIntoView();
+    toc.querySelector('a').focus({ preventScroll: true });
+  });
 })();
 </script>
 </body>
