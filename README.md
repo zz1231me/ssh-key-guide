@@ -29,7 +29,16 @@ OpenSSH 10.5로 테스트용 SSH 서버(127.0.0.1)를 띄워 직접 확인했습
 - 클라이언트 설정: `~/.ssh/config`의 먼저 나온 값 우선 규칙, `ProxyJump`, `IgnoreUnknown`
 - 리눅스 명령(`sed -i`, `chown`, `chmod go-w`)은 Debian 12에서 확인
 
-직접 실행하지 못한 것: Windows PowerShell 명령, fail2ban, 리눅스 `sshd`의 `-T` 출력 형식(macOS sshd로 대신 확인).
+Debian 12 컨테이너(OpenSSH 9.2)에서 리눅스 서버 쪽도 확인했습니다.
+
+- 비밀번호 로그인 상태에서 `ssh-copy-id` 실제 출력, 만들어지는 권한(755 / 700 / 600)
+- Windows용 한 줄 등록 명령의 동작 (Windows 줄바꿈(CRLF)이 섞여도 정상)
+- 권한이 잘못됐을 때 비밀번호로 넘어가는 동작과 `bad ownership or modes` 로그, 가이드의 권한 복구 명령
+- `sshd_config.d/01-hardening.conf`가 `50-cloud-init.conf`를 이기는 것, `sshd -T` 출력, 비밀번호 로그인이 실제로 거부되는 것
+- `sshd -t`의 `/run/sshd` 메시지, `ss -tlnp`, `hostname -I`, UFW `OpenSSH` 프로필
+- fail2ban 1.0.2 설정 검사 (`fail2ban-client -t`)와 `backend = systemd` 적용
+
+직접 실행하지 못한 것: Windows PowerShell 명령, fail2ban의 실제 차단 동작(컨테이너에 systemd가 없음), `journalctl` 출력.
 
 ## 구성
 

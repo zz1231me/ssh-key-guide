@@ -539,7 +539,7 @@
   <div class="meta">
     <span>최종 수정 2026-12-01</span>
     <span>OpenSSH 9 이상 기준</span>
-    <span><svg class="ic"><use href="#i-check"/></svg>출력 예시와 오류 메시지는 OpenSSH 10.5 테스트 서버에서 직접 재현해 확인</span>
+    <span><svg class="ic"><use href="#i-check"/></svg>출력 예시와 오류 메시지는 OpenSSH 10.5(macOS)와 Debian 12 테스트 서버에서 직접 재현해 확인</span>
   </div>
 
   <div class="route">
@@ -977,7 +977,7 @@ xclip -selection clipboard &lt; ~/.ssh/id_ed25519.pub   <span class="c"># X11 (x
         <div class="tl"> </div>
         <div class="tl good">Number of key(s) added: 1</div>
         <div class="tl"> </div>
-        <div class="tl o">Now try logging into the machine, with: "ssh 'pi@192.168.0.10'"</div>
+        <div class="tl o">Now try logging into the machine, with:   "ssh 'pi@192.168.0.10'"</div>
         <div class="tl o">and check to make sure that only the key(s) you wanted were added.</div>
       </div>
     </div>
@@ -1053,7 +1053,7 @@ nano ~/.ssh/authorized_keys</code></pre></div>
       <div class="tl good">pi@raspberrypi:~ $</div>
     </div>
   </div>
-  <p>서버의 호스트 키가 내 PC의 <code>known_hosts</code>에 저장되어, 다음부터는 이 질문 없이 바로 접속됩니다. 이전 버전의 OpenSSH에서는 지문 줄이 <code>…fingerprint is SHA256:….</code>처럼 콜론 없이 표시되기도 합니다.</p>
+  <p>서버의 호스트 키가 내 PC의 <code>known_hosts</code>에 저장되어, 다음부터는 이 질문 없이 바로 접속됩니다. 위 화면은 OpenSSH 10.5 기준입니다. Debian 12(OpenSSH 9.2) 같은 이전 버전에서는 지문 줄이 <code>…fingerprint is SHA256:….</code>처럼 콜론 없이, 끝에 마침표가 붙어 표시됩니다.</p>
   <div class="note info">
     <svg class="ic"><use href="#i-eye"/></svg>
     <div>
@@ -1166,7 +1166,7 @@ PermitRootLogin no</code></pre></div>
       <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">라즈베리파이 OS · Debian · Ubuntu</span></div><pre><code>sudo sshd -t                    <span class="c"># 아무것도 안 나오면 정상</span>
 sudo systemctl restart ssh      <span class="c"># Fedora · RHEL · Arch는 sshd</span></code></pre></div>
       <p><code>sshd -t</code>에서 오류가 나오면 재시작하지 말고 오타부터 고치세요. 오류가 있는 채로 재시작하면 SSH 서버가 켜지지 않을 수 있습니다.</p>
-      <p class="small">Ubuntu 등에서 <code>Missing privilege separation directory: /run/sshd</code>가 나오면 설정 오류가 아니라 폴더가 아직 없는 것입니다. <code>sudo mkdir -p /run/sshd</code> 후 다시 검사하세요.</p>
+      <p class="small">Debian·Ubuntu에서 SSH 서버가 아직 한 번도 켜지지 않은 상태라면 <code>Missing privilege separation directory: /run/sshd</code>가 나올 수 있습니다. 설정 오류가 아니라 폴더가 아직 없는 것이니 <code>sudo mkdir -p /run/sshd</code> 후 다시 검사하세요.</p>
     </li>
     <li>
       <div class="step-t">실제로 적용됐는지 확인</div>
@@ -1221,9 +1221,10 @@ backend  = systemd
 maxretry = 5
 findtime = 10m
 bantime  = 1h</code></pre></div>
-  <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>sudo systemctl restart fail2ban
+  <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>sudo fail2ban-client -t              <span class="c"># 설정 검사 → "OK: configuration test is successful"</span>
+sudo systemctl restart fail2ban
 sudo fail2ban-client status sshd     <span class="c"># 차단된 IP 목록 확인</span></code></pre></div>
-  <p class="small"><code>backend = systemd</code>는 최신 라즈베리파이 OS·Debian처럼 <code>/var/log/auth.log</code> 파일이 없는 시스템에서 꼭 필요합니다. 10분 안에 5번 실패한 IP를 1시간 동안 막는 설정입니다.</p>
+  <p class="small">Debian 계열은 설치만 해도 sshd 감시가 켜지지만, 로그를 <code>/var/log/auth.log</code> 파일에서 찾으려 합니다. 최신 라즈베리파이 OS·Debian에는 이 파일이 없으므로 <code>backend = systemd</code> 줄이 꼭 필요합니다. 위 설정은 10분 안에 5번 실패한 IP를 1시간 동안 막습니다.</p>
 
   <h3><svg class="ic"><use href="#i-list"/></svg>지켜야 할 습관</h3>
   <ul>
