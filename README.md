@@ -21,7 +21,15 @@
 
 ## 검증
 
-가이드의 명령어 출력 예시(`ssh-keygen`, `ssh-copy-id`, 첫 접속 화면 등)는 OpenSSH 10.5에서 직접 실행해 확인했습니다. `ssh -G`와 `sshd -t` / `sshd -T`로 설정 파일 문법을 검사했고, `sshd_config.d`에서는 먼저 읽은 파일의 설정이 적용된다는 것도 실험으로 확인했습니다.
+OpenSSH 10.5로 테스트용 SSH 서버(127.0.0.1)를 띄워 직접 확인했습니다.
+
+- 출력 예시: `ssh-keygen`, `ssh-copy-id`, 처음 접속할 때의 질문과 `y` 입력 시 다시 묻는 화면, 키 암호 입력 화면
+- 오류 재현: `Permission denied (publickey)`, `bad ownership or modes`(폴더·파일 권한), `UNPROTECTED PRIVATE KEY FILE`, `invalid format`, `Too many authentication failures`, `REMOTE HOST IDENTIFICATION HAS CHANGED`
+- 서버 설정: `from=` 제한, `AllowUsers`, `MaxAuthTries`, `sshd_config.d`에서 먼저 읽은 파일이 이긴다는 점, `ssh -v` 로그 문구
+- 클라이언트 설정: `~/.ssh/config`의 먼저 나온 값 우선 규칙, `ProxyJump`, `IgnoreUnknown`
+- 리눅스 명령(`sed -i`, `chown`, `chmod go-w`)은 Debian 12에서 확인
+
+직접 실행하지 못한 것: Windows PowerShell 명령, fail2ban, 리눅스 `sshd`의 `-T` 출력 형식(macOS sshd로 대신 확인).
 
 ## 구성
 

@@ -539,7 +539,7 @@
   <div class="meta">
     <span>최종 수정 2026-12-01</span>
     <span>OpenSSH 9 이상 기준</span>
-    <span><svg class="ic"><use href="#i-check"/></svg>명령어 출력은 OpenSSH 10.5에서 직접 실행해 확인</span>
+    <span><svg class="ic"><use href="#i-check"/></svg>출력 예시와 오류 메시지는 OpenSSH 10.5 테스트 서버에서 직접 재현해 확인</span>
   </div>
 
   <div class="route">
@@ -661,17 +661,16 @@
   </div>
 
   <h3><svg class="ic"><use href="#i-term"/></svg>접속할 때 실제로 일어나는 일</h3>
-  <div class="seq" role="img" aria-label="SSH 접속 순서: 서버가 호스트 키로 신원을 증명하고, 암호화 통로를 만든 뒤, 내 PC가 공개키를 제시하고 개인키로 서명하면 서버가 검증해 로그인을 허용한다">
+  <div class="seq" role="img" aria-label="SSH 접속 순서: 암호화 통로를 만들면서 서버가 호스트 키로 신원을 증명하고, 내 PC가 공개키를 제시하면 서버가 목록을 확인한 뒤, 내 PC가 개인키로 서명하고 서버가 공개키로 검증해 로그인을 허용한다">
     <div class="seq-head">
       <span class="lane l"><svg class="ic"><use href="#i-laptop"/></svg>내 PC</span>
       <span class="lane r"><svg class="ic"><use href="#i-server"/></svg>서버</span>
     </div>
-    <div class="sq host r2l"><div class="sq-t"><span class="sq-n">1</span>서버가 호스트 키로 신원 제시</div><div class="sq-d">내 PC는 <code>known_hosts</code>와 비교해 진짜 서버인지 확인</div><div class="ln"></div></div>
-    <div class="sq host both"><div class="sq-t"><span class="sq-n">2</span>암호화 통로 만들기</div><div class="sq-d">이후 모든 대화는 암호화되어 오갑니다</div><div class="ln"></div></div>
-    <div class="sq l2r"><div class="sq-t"><span class="sq-n">3</span>"이 공개키로 로그인할게요"</div><div class="sq-d">내 공개키를 서버에 알림</div><div class="ln"></div></div>
-    <div class="sq self"><div class="sq-t"><span class="sq-n">4</span><code>authorized_keys</code> 확인</div><div class="sq-d">목록에 있는 키면 "증명해 보세요"</div></div>
-    <div class="sq l2r"><div class="sq-t"><span class="sq-n">5</span>개인키로 서명해서 전송</div><div class="sq-d">이번 접속에서만 쓰이는 값에 서명 · 개인키 자체는 안 보냄</div><div class="ln"></div></div>
-    <div class="sq r2l"><div class="sq-t"><span class="sq-n">6</span>공개키로 서명 검증 → 로그인 허용</div><div class="sq-d">비밀번호 입력 없이 접속 완료</div><div class="ln"></div></div>
+    <div class="sq host both"><div class="sq-t"><span class="sq-n">1</span>암호화 통로 만들기 + 서버 신원 증명</div><div class="sq-d">서버가 호스트 키로 서명하고, 내 PC는 <code>known_hosts</code>와 비교해 진짜 서버인지 확인</div><div class="ln"></div></div>
+    <div class="sq l2r"><div class="sq-t"><span class="sq-n">2</span>"이 공개키로 로그인할게요"</div><div class="sq-d">내 공개키를 서버에 알림 (이후 대화는 모두 암호화)</div><div class="ln"></div></div>
+    <div class="sq self"><div class="sq-t"><span class="sq-n">3</span><code>authorized_keys</code> 확인</div><div class="sq-d">목록에 있는 키면 "증명해 보세요"</div></div>
+    <div class="sq l2r"><div class="sq-t"><span class="sq-n">4</span>개인키로 서명해서 전송</div><div class="sq-d">이번 접속에서만 쓰이는 값에 서명 · 개인키 자체는 안 보냄</div><div class="ln"></div></div>
+    <div class="sq r2l"><div class="sq-t"><span class="sq-n">5</span>공개키로 서명 검증 → 로그인 허용</div><div class="sq-d">비밀번호 입력 없이 접속 완료</div><div class="ln"></div></div>
     <div class="seq-legend">
       <span><i style="background:var(--server)"></i>서버 확인 (호스트 키)</span>
       <span><i style="background:var(--accent)"></i>내 확인 (사용자 키)</span>
@@ -700,7 +699,7 @@
     <svg class="ic"><use href="#i-info"/></svg>
     <div>
       <p class="note-t">왜 Ed25519 방식인가요?</p>
-      <p>RSA보다 키가 짧고 빠르면서도 보안 수준이 높습니다. OpenSSH 9.5부터는 <code>ssh-keygen</code>의 기본값이기도 합니다. 아주 오래된 장비가 Ed25519를 지원하지 않을 때만 <code>ssh-keygen -t rsa -b 4096</code>을 쓰세요.</p>
+      <p>RSA보다 키가 훨씬 짧고 빠르면서, 보안 수준은 RSA 3072비트와 비슷한 수준으로 충분히 안전합니다. OpenSSH 9.5부터는 <code>ssh-keygen</code>의 기본값이기도 합니다. 아주 오래된 장비가 Ed25519를 지원하지 않을 때만 <code>ssh-keygen -t rsa -b 4096</code>을 쓰세요.</p>
     </div>
   </div>
 </section>
@@ -712,7 +711,7 @@
   <p class="sec-d">내 PC에는 SSH 클라이언트가, 서버에는 SSH 서버가 켜져 있어야 합니다. 요즘 운영체제는 대부분 기본으로 들어 있습니다.</p>
 
   <h3><svg class="ic"><use href="#i-folder"/></svg>어떤 파일이 어디에 생기나요?</h3>
-  <div class="trees" role="img" aria-label="내 PC의 .ssh 폴더에는 개인키, 공개키, known_hosts, config가 있고 서버의 .ssh 폴더에는 authorized_keys가 있다">
+  <div class="trees">
     <div class="tree local">
       <div class="tree-h"><svg class="ic"><use href="#i-laptop"/></svg>내 PC</div>
       <ul>
@@ -729,11 +728,11 @@
     <div class="tree server">
       <div class="tree-h"><svg class="ic"><use href="#i-server"/></svg>서버</div>
       <ul>
-        <li><div class="tf"><code>~/</code><span class="perm">755 이하</span></div><span class="td">홈 폴더 · 다른 사람이 쓰기 가능하면 안 됨</span>
+        <li><div class="tf"><code>~/</code><span class="perm">755 · 750 · 700</span></div><span class="td">홈 폴더 · 그룹이나 다른 사람이 쓸 수 있으면 안 됨</span>
           <ul>
             <li><div class="tf"><code>.ssh/</code><span class="perm">700</span></div>
               <ul>
-                <li><div class="tf"><code class="pub-f">authorized_keys</code><span class="perm">600</span></div><span class="td">들어와도 되는 공개키 목록 · 한 줄에 하나</span></li>
+                <li><div class="tf"><code class="pub-f">authorized_keys</code><span class="perm">600</span></div><span class="td">들어와도 되는 공개키 목록 · 한 줄에 하나 · 644도 동작하지만 그룹·다른 사람 쓰기는 거부됨</span></li>
               </ul>
             </li>
           </ul>
@@ -763,12 +762,18 @@
   </div>
   <div class="note info">
     <svg class="ic"><use href="#i-info"/></svg>
-    <div><p><code>~</code>는 내 홈 폴더를 뜻합니다 (macOS는 <code>/Users/내이름</code>, 리눅스는 <code>/home/내이름</code>). Windows 명령어는 <strong>PowerShell</strong> 기준입니다. 예전 명령 프롬프트(CMD)에서는 <code>$env:USERPROFILE</code> 대신 <code>%USERPROFILE%</code>을 쓰세요.</p></div>
+    <div>
+      <p><code>~</code>는 내 홈 폴더를 뜻합니다 (macOS는 <code>/Users/내이름</code>, 리눅스는 <code>/home/내이름</code>). Windows 명령어는 <strong>PowerShell</strong> 기준입니다.</p>
+      <ul>
+        <li>"모든 OS"로 표시된 명령어를 Windows에서 쓸 때는 <code>~/.ssh/id_ed25519</code>를 <code>$env:USERPROFILE\.ssh\id_ed25519</code>로 바꿔 입력하세요.</li>
+        <li>예전 명령 프롬프트(CMD)에서는 <code>$env:USERPROFILE</code> 대신 <code>%USERPROFILE%</code>을 씁니다.</li>
+      </ul>
+    </div>
   </div>
 
   <h3><svg class="ic"><use href="#i-laptop"/></svg>내 PC: SSH 클라이언트 확인</h3>
   <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -V</code></pre></div>
-  <p><code>OpenSSH_9.x</code>처럼 버전이 나오면 준비 완료입니다. macOS와 리눅스, 최신 Windows 10·11에는 기본으로 들어 있습니다. Windows에서 "명령을 찾을 수 없다"고 나오면 <strong>설정 → 시스템 → 선택적 기능 → 기능 추가 → OpenSSH 클라이언트</strong>를 설치하거나, 관리자 PowerShell에서 아래를 실행하세요.</p>
+  <p><code>OpenSSH_9.x</code>처럼 버전이 나오면 준비 완료입니다. macOS와 리눅스, 최신 Windows 10·11에는 기본으로 들어 있습니다. Windows에서 "명령을 찾을 수 없다"고 나오면 설정에서 <strong>선택적 기능</strong>을 검색해 <strong>OpenSSH 클라이언트</strong>를 추가하거나 (Windows 버전에 따라 메뉴 위치가 다릅니다), 관리자 PowerShell에서 아래를 실행하세요.</p>
   <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">Windows · 관리자 PowerShell</span></div><pre><code>Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0</code></pre></div>
 
   <h3><svg class="ic"><use href="#i-server"/></svg>서버: SSH 켜기</h3>
@@ -834,7 +839,7 @@ Get-NetFirewallRule -Name *OpenSSH-Server* | Select-Object Name, Enabled</code><
           <thead><tr><th>옵션</th><th>뜻</th></tr></thead>
           <tbody>
             <tr><td><code>-t ed25519</code></td><td>키 종류. 최신 OpenSSH는 생략해도 Ed25519로 만들지만, 오래된 버전을 위해 적어 둡니다.</td></tr>
-            <tr><td><code>-C "…"</code></td><td>키에 붙는 메모. 서버에 키가 여러 개 등록됐을 때 "이건 맥북 키"처럼 구별하는 데 씁니다.</td></tr>
+            <tr><td><code>-C "…"</code></td><td>키에 붙는 메모. 서버에 키가 여러 개 등록됐을 때 "이건 맥북 키"처럼 구별하는 데 씁니다. <strong>영문·숫자·하이픈</strong>으로 쓰세요 (예: <code>macbook-pro</code>). 한글은 Windows PowerShell로 등록할 때 <code>???</code>로 깨질 수 있습니다.</td></tr>
             <tr><td><code>-f 경로</code> <span class="opt">선택</span></td><td>파일 이름 지정. 생략하면 <code>~/.ssh/id_ed25519</code>에 저장됩니다.</td></tr>
           </tbody>
         </table>
@@ -976,6 +981,7 @@ xclip -selection clipboard &lt; ~/.ssh/id_ed25519.pub   <span class="c"># X11 (x
         <div class="tl o">and check to make sure that only the key(s) you wanted were added.</div>
       </div>
     </div>
+    <p class="small"><code>WARNING: All keys were skipped because they already exist on the remote system.</code>이 나오면 이미 등록된 키라는 뜻이니 그대로 접속 테스트로 넘어가면 됩니다.</p>
     <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">상황별 옵션</span></div><pre><code><span class="c"># 기본 키가 아닌 다른 키를 등록할 때</span>
 ssh-copy-id -i ~/.ssh/id_raspi.pub <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span>
 
@@ -1019,14 +1025,14 @@ nano ~/.ssh/authorized_keys</code></pre></div>
         <p>기존 내용이 있다면 지우지 말고 <strong>새 줄</strong>에 붙여 넣습니다. 저장하고 나가는 키는 <kbd>Ctrl</kbd>+<kbd>O</kbd> → <kbd>Enter</kbd> → <kbd>Ctrl</kbd>+<kbd>X</kbd> 순서입니다.</p>
       </li>
       <li>
-        <div class="step-t">권한 설정 (꼭 해야 함)</div>
+        <div class="step-t">권한 설정</div>
         <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>chmod 600 ~/.ssh/authorized_keys</code></pre></div>
-        <p>SSH는 다른 사람이 수정할 수 있는 파일에 든 키를 무시합니다. 이 단계를 빼먹으면 등록해도 계속 비밀번호를 묻습니다.</p>
+        <p>SSH는 <strong>그룹이나 다른 사람이 수정할 수 있는</strong> 파일(예: 664, 666)에 든 키를 무시합니다. 서버 설정에 따라 파일이 그렇게 만들어질 수 있으니, 600으로 맞춰 두는 게 안전합니다.</p>
       </li>
       <li>
         <div class="step-t">제대로 들어갔는지 확인</div>
         <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>ssh-keygen -lf ~/.ssh/authorized_keys</code></pre></div>
-        <p>내 기기 이름이 붙은 줄이 보이면 성공입니다. <code>is not a public key file</code> 같은 오류가 나오면 붙여 넣을 때 줄이 끊겼거나 글자가 빠진 것입니다.</p>
+        <p>내 기기 이름이 붙은 줄이 목록에 나오면 성공입니다. 목록에 <strong>없다면</strong> 붙여 넣을 때 줄이 끊겼거나 글자가 빠진 것입니다. 이 명령은 잘못된 줄을 오류 없이 건너뛰므로, 내 기기 이름이 있는지 꼭 눈으로 확인하세요.</p>
       </li>
     </ol>
   </div>
@@ -1039,14 +1045,15 @@ nano ~/.ssh/authorized_keys</code></pre></div>
     <div class="term-body">
       <div class="tl"><span class="p">$ </span>ssh pi@192.168.0.10</div>
       <div class="tl o">The authenticity of host '192.168.0.10 (192.168.0.10)' can't be established.</div>
-      <div class="tl o">ED25519 key fingerprint is SHA256:Q6pRrcgvAqFhATVm2rAmSa4hh93G92vCFB49SYJxs7I.<span class="tag-n">서버 지문</span></div>
+      <div class="tl o">ED25519 key fingerprint is: SHA256:kRbhE2OIm9MZwRH8+MSGeT/16hFB4Mnx7QvTabkCRJw<span class="tag-n">서버 지문</span></div>
       <div class="tl o">This key is not known by any other names.</div>
-      <div class="tl o">Are you sure you want to continue connecting (yes/no/[fingerprint])? yes<span class="tag-n">yes 입력</span></div>
+      <div class="tl o">Are you sure you want to continue connecting (yes/no/[fingerprint])? y<span class="tag-n red">y만 입력하면</span></div>
+      <div class="tl o">Please type 'yes', 'no' or the fingerprint: yes<span class="tag-n">yes 입력</span></div>
       <div class="tl dim">Warning: Permanently added '192.168.0.10' (ED25519) to the list of known hosts.</div>
       <div class="tl good">pi@raspberrypi:~ $</div>
     </div>
   </div>
-  <p>서버의 호스트 키가 내 PC의 <code>known_hosts</code>에 저장되어, 다음부터는 이 질문 없이 바로 접속됩니다.</p>
+  <p>서버의 호스트 키가 내 PC의 <code>known_hosts</code>에 저장되어, 다음부터는 이 질문 없이 바로 접속됩니다. 이전 버전의 OpenSSH에서는 지문 줄이 <code>…fingerprint is SHA256:….</code>처럼 콜론 없이 표시되기도 합니다.</p>
   <div class="note info">
     <svg class="ic"><use href="#i-eye"/></svg>
     <div>
@@ -1080,7 +1087,7 @@ nano ~/.ssh/authorized_keys</code></pre></div>
 
   <h4>macOS: 키체인에 저장</h4>
   <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS</span></div><pre><code>ssh-add --apple-use-keychain ~/.ssh/id_ed25519</code></pre></div>
-  <p><code>~/.ssh/config</code> 파일(없으면 새로 만들기)에 아래 내용을 추가하면, 재부팅 후에도 키체인의 암호를 자동으로 씁니다.</p>
+  <p><code>~/.ssh/config</code> 파일(없으면 새로 만들기)의 <strong>맨 아래</strong>에 아래 내용을 추가하면, 재부팅 후에도 키체인의 암호를 자동으로 씁니다. config는 먼저 나온 값이 이기므로 <code>Host *</code>가 위에 있으면 아래쪽 서버별 설정을 덮어씁니다.</p>
   <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">macOS · ~/.ssh/config</span></div><pre><code>Host *
     UseKeychain yes
     AddKeysToAgent yes
@@ -1150,7 +1157,7 @@ PermitRootLogin no</code></pre></div>
         <div class="ord-h">sshd가 설정을 읽는 순서 → 처음 나온 값만 적용</div>
         <div class="ord-row win"><span class="ord-n">1번째</span><div class="ord-f"><code>sshd_config.d/01-hardening.conf</code><span>PasswordAuthentication no</span></div><span class="ord-tag">적용됨</span></div>
         <div class="ord-row lose"><span class="ord-n">2번째</span><div class="ord-f"><code>sshd_config.d/50-cloud-init.conf</code><span>PasswordAuthentication yes</span></div><span class="ord-tag">무시됨</span></div>
-        <div class="ord-row lose"><span class="ord-n">3번째</span><div class="ord-f"><code>sshd_config</code> 본문<span>#PasswordAuthentication yes</span></div><span class="ord-tag">무시됨</span></div>
+        <div class="ord-row lose"><span class="ord-n">3번째</span><div class="ord-f"><code>sshd_config</code> 본문 (Include 줄 아래)<span>PasswordAuthentication yes</span></div><span class="ord-tag">무시됨</span></div>
       </div>
       <p class="small">파일 이름을 <code>99-hardening.conf</code>로 바꿔서 같은 실험을 하면 <code>yes</code>가 적용되는 것을 직접 확인했습니다.</p>
     </li>
@@ -1159,6 +1166,7 @@ PermitRootLogin no</code></pre></div>
       <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">라즈베리파이 OS · Debian · Ubuntu</span></div><pre><code>sudo sshd -t                    <span class="c"># 아무것도 안 나오면 정상</span>
 sudo systemctl restart ssh      <span class="c"># Fedora · RHEL · Arch는 sshd</span></code></pre></div>
       <p><code>sshd -t</code>에서 오류가 나오면 재시작하지 말고 오타부터 고치세요. 오류가 있는 채로 재시작하면 SSH 서버가 켜지지 않을 수 있습니다.</p>
+      <p class="small">Ubuntu 등에서 <code>Missing privilege separation directory: /run/sshd</code>가 나오면 설정 오류가 아니라 폴더가 아직 없는 것입니다. <code>sudo mkdir -p /run/sshd</code> 후 다시 검사하세요.</p>
     </li>
     <li>
       <div class="step-t">실제로 적용됐는지 확인</div>
@@ -1194,14 +1202,14 @@ ssh -o PubkeyAuthentication=no <span class="ph" data-ph="user">사용자명</spa
     <table class="wrapcells">
       <thead><tr><th>추가할 줄</th><th>효과</th></tr></thead>
       <tbody>
-        <tr><td><code>AllowUsers <span class="ph" data-ph="user">사용자명</span></code></td><td>적어 둔 계정만 SSH 로그인 가능. 여러 명이면 공백으로 구분합니다.</td></tr>
+        <tr><td><code>AllowUsers <span class="ph" data-ph="user">사용자명</span></code></td><td>적어 둔 계정만 SSH 로그인 가능. 여러 명이면 공백으로 구분합니다. 목록에 없는 계정은 키가 맞아도 거부됩니다 (<code>not listed in AllowUsers</code>). 내 계정을 빠뜨리지 않게 주의하세요.</td></tr>
         <tr><td><code>MaxAuthTries 3</code></td><td>한 번 연결에서 인증을 시도할 수 있는 횟수 (기본 6)</td></tr>
       </tbody>
     </table>
   </div>
   <p>특정 키를 <strong>집 네트워크에서만</strong> 쓸 수 있게 묶을 수도 있습니다. 서버의 <code>authorized_keys</code>에서 해당 줄 맨 앞에 옵션을 붙이면 됩니다.</p>
   <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">~/.ssh/authorized_keys 한 줄 예시</span></div><pre><code>from="192.168.0.0/24",no-agent-forwarding ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA… macbook-pro</code></pre></div>
-  <p class="small"><code>from=</code>에 적은 주소 범위 밖에서는 이 키로 로그인할 수 없고, <code>no-agent-forwarding</code>은 이 접속을 통해 내 ssh-agent를 서버로 넘기지 못하게 합니다.</p>
+  <p class="small"><code>from=</code>에 적은 주소 범위 밖에서는 이 키로 로그인할 수 없고 (서버 로그에 <code>not from a permitted host</code>가 남습니다), <code>no-agent-forwarding</code>은 이 접속을 통해 내 ssh-agent를 서버로 넘기지 못하게 합니다.</p>
 
   <h4>무차별 대입 공격 자동 차단 (fail2ban)</h4>
   <p>인터넷에 22번 포트를 열어 둔 서버라면, 로그인 실패가 반복되는 IP를 일정 시간 막아 주는 fail2ban을 함께 쓰면 좋습니다.</p>
@@ -1384,6 +1392,7 @@ sudo ufw allow OpenSSH</code></pre></div>
       <p><span class="lbl">원인</span>오래된 공유기·NAS·네트워크 장비가 지금은 안전하지 않아 기본으로 꺼진 <code>ssh-rsa</code>(SHA-1) 방식만 지원하는 경우입니다.</p>
       <p><span class="lbl">해결</span>가장 좋은 방법은 장비의 펌웨어를 업데이트하는 것입니다. 당장 접속해야 한다면 그 장비에 한해서만 옛 방식을 허용합니다.</p>
       <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></pre></div>
+      <p>메시지가 <code>no matching key exchange method found</code>라면 키 교환 방식도 옛것이라는 뜻이니 <code>-o KexAlgorithms=+diffie-hellman-group14-sha1</code>을 함께 붙입니다.</p>
       <p class="small">이런 장비는 Ed25519 키도 모를 수 있으니, 그 장비용으로 <code>ssh-keygen -t rsa -b 4096 -f ~/.ssh/id_rsa_old</code> 키를 따로 만들어 쓰세요. 인터넷에 노출된 장비라면 이 방법을 쓰지 마세요.</p>
     </div>
   </details>
@@ -1394,6 +1403,16 @@ sudo ufw allow OpenSSH</code></pre></div>
     <summary><span>서버 정보가 바뀌었다는 경고<span class="ts-msg">WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
     <div class="ts-body">
       <p><span class="lbl">원인</span>내 PC의 <code>known_hosts</code>에 저장된 서버의 호스트 키와 지금 서버의 호스트 키가 다릅니다. 라즈베리파이를 다시 포맷했거나, 서버 OS를 재설치했거나, 공유기가 같은 IP를 다른 기기에 줬을 때 생깁니다.</p>
+      <div class="term" role="img" aria-label="호스트 키가 바뀌었을 때 화면 예시">
+        <div class="term-bar"><i></i><i></i><i></i><span>테스트 서버에서 재현한 화면 (일부)</span></div>
+        <div class="term-body">
+          <div class="tl bad">@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @</div>
+          <div class="tl dim">…</div>
+          <div class="tl o">Offending ED25519 key in /Users/me/.ssh/known_hosts:1<span class="tag-n">몇 번째 줄인지</span></div>
+          <div class="tl o">Host key for 192.168.0.10 has changed and you have requested strict checking.</div>
+          <div class="tl bad">Host key verification failed.</div>
+        </div>
+      </div>
       <p><span class="lbl">해결</span>서버를 재설치한 게 확실하다면, 내 PC에서 해당 서버의 옛 지문을 지우고 다시 접속합니다. 이후 처음 접속할 때처럼 <code>yes</code>를 입력하면 됩니다.</p>
       <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh-keygen -R <span class="ph" data-ph="host">IP주소</span>
 
@@ -1417,8 +1436,16 @@ ssh-keygen -R "[<span class="ph" data-ph="host">IP주소</span>]:2222"</code></p
 chmod 700 ~/.ssh
 chmod 600 ~/.ssh/authorized_keys
 chown -R "$(id -un)":"$(id -gn)" ~/.ssh</code></pre></div>
-      <p>그래도 안 되면 서버 로그에서 거부 이유를 확인합니다. <code>bad ownership or modes</code>가 보이면 권한 문제가 맞습니다.</p>
+      <p>그래도 안 되면 서버 로그에서 거부 이유를 확인합니다.</p>
       <div class="cb"><div class="cb-h"><span class="chip server">서버</span><span class="chip os">Linux</span></div><pre><code>sudo journalctl -u ssh -n 30 --no-pager     <span class="c"># Fedora · RHEL · Arch는 -u sshd</span></code></pre></div>
+      <div class="term" role="img" aria-label="권한 문제로 거부될 때의 서버 로그 예시">
+        <div class="term-bar"><i></i><i></i><i></i><span>권한 문제일 때 서버 로그 (테스트 서버에서 재현)</span></div>
+        <div class="term-body">
+          <div class="tl bad">Authentication refused: bad ownership or modes for directory /home/pi/.ssh</div>
+          <div class="tl bad">Authentication refused: bad ownership or modes for file /home/pi/.ssh/authorized_keys</div>
+        </div>
+      </div>
+      <p>로그에 나온 폴더나 파일의 권한을 위 명령어로 고치면 됩니다.</p>
       <p>이 외에 확인할 것:</p>
       <ul>
         <li>공개키를 등록한 계정과 접속하는 계정이 같은지 (<code>pi</code>에 등록하고 <code>ubuntu</code>로 접속하면 안 됨)</li>
@@ -1439,6 +1466,8 @@ chown -R "$(id -un)":"$(id -gn)" ~/.ssh</code></pre></div>
 <span class="c"># "Authentications that can continue: publickey" → 비밀번호 로그인은 꺼져 있음</span></code></pre></div>
       <ul>
         <li><code>Offering public key</code> 줄이 아예 없다면 키 파일이 기본 위치에 없는 것입니다. <code>-i ~/.ssh/키파일</code>로 직접 지정하세요.</li>
+        <li><code>-i</code>에 공개키(<code>.pub</code>)를 지정하면 오류 메시지 없이 이 오류만 납니다. <code>-i</code>에는 확장자 없는 개인키 파일을 씁니다.</li>
+        <li>서버에 <code>AllowUsers</code>나 <code>from=</code> 제한을 걸었다면, 키가 맞아도 같은 오류가 납니다. 서버 로그의 <code>not listed in AllowUsers</code> · <code>not from a permitted host</code>로 구별할 수 있습니다.</li>
         <li>키를 보냈는데 거부됐다면 서버의 <code>authorized_keys</code>에 그 키가 없는 것입니다. 지문을 비교해 보세요 (<a href="#manage">6단계</a>).</li>
         <li>이미 비밀번호 로그인을 꺼서 등록할 수 없다면, 접속되는 다른 기기에서 방법 C로 추가하거나 서버 콘솔을 이용하세요.</li>
       </ul>
@@ -1458,10 +1487,9 @@ chown -R "$(id -un)":"$(id -gn)" ~/.ssh</code></pre></div>
   <details class="ts" id="ts-format">
     <summary><span>키 파일을 읽지 못해요<span class="ts-msg">Load key "…/id_ed25519": invalid format</span></span><svg class="ic ts-chev"><use href="#i-chev"/></svg></summary>
     <div class="ts-body">
-      <p><span class="lbl">원인</span>개인키 파일 내용이 깨졌거나, OpenSSH가 모르는 형식입니다. 흔한 경우는 세 가지입니다.</p>
+      <p><span class="lbl">원인</span>개인키 파일 내용이 깨졌거나, OpenSSH가 모르는 형식입니다. 흔한 경우는 두 가지입니다.</p>
       <ul>
-        <li>메모장 등으로 열었다가 저장하면서 줄바꿈이나 공백이 바뀐 경우 → 원본 파일을 다시 복사해 옵니다.</li>
-        <li>개인키 자리에 공개키(<code>.pub</code>)를 지정한 경우 → <code>-i</code>에는 확장자 없는 파일을 씁니다.</li>
+        <li>파일을 복사하거나 편집기로 열었다 저장하면서 일부가 잘리거나 바뀐 경우 → 원본 파일을 다시 복사해 옵니다. 원본이 없다면 새 키를 만들어 다시 등록합니다.</li>
         <li>PuTTY에서 만든 <code>.ppk</code> 파일인 경우 → PuTTYgen에서 OpenSSH 형식으로 내보냅니다.</li>
       </ul>
       <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">putty-tools 설치 시</span></div><pre><code>puttygen mykey.ppk -O private-openssh -o ~/.ssh/id_ed25519</code></pre></div>
@@ -1505,7 +1533,7 @@ icacls.exe C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /gra
     <div class="ts-body">
       <p><span class="lbl">해결</span>SSH가 아닌 다른 경로로 서버에 들어가야 합니다.</p>
       <ul>
-        <li><strong>라즈베리파이:</strong> 모니터와 키보드를 연결해 직접 로그인하거나, SD 카드를 다른 리눅스 PC에 꽂아 <code>/home/사용자명/.ssh/authorized_keys</code>에 공개키를 추가합니다.</li>
+        <li><strong>라즈베리파이:</strong> 모니터와 키보드를 연결해 직접 로그인합니다. 또는 SD 카드를 다른 <strong>리눅스</strong> PC에 꽂아 (Windows·Mac은 기본으로 이 파티션을 못 읽음) 큰 파티션(rootfs) 안의 <code>home/사용자명/.ssh/authorized_keys</code>에 공개키를 추가합니다.</li>
         <li><strong>클라우드 서버:</strong> 업체 웹사이트의 웹 콘솔(시리얼 콘솔)로 로그인합니다.</li>
       </ul>
       <p>들어간 뒤 공개키를 다시 등록하거나, 임시로 설정 파일을 치우고 SSH를 재시작합니다.</p>
@@ -1572,10 +1600,9 @@ Host work
 
   <h3><svg class="ic"><use href="#i-arrow"/></svg>다른 서버를 거쳐 접속하기 (점프 호스트)</h3>
   <p>바깥에서 바로 닿지 않는 내부 서버에, 중간 서버를 거쳐 한 번에 접속합니다. 키는 내 PC에만 있으면 되고 중간 서버에 복사할 필요가 없습니다.</p>
-  <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -J 사용자@중간서버 사용자@내부서버
-
-<span class="c"># config로 고정하려면</span>
-Host inner
+  <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -J 사용자@중간서버 사용자@내부서버</code></pre></div>
+  <p>자주 쓴다면 config에 적어 두고 <code>ssh inner</code>로 접속합니다. <code>ProxyJump</code>에는 위에서 만든 별명을 그대로 쓸 수 있습니다.</p>
+  <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">~/.ssh/config</span></div><pre><code>Host inner
     HostName 10.0.0.20
     User admin
     ProxyJump myserver</code></pre></div>
@@ -1583,6 +1610,7 @@ Host inner
   <h3><svg class="ic"><use href="#i-lock"/></svg>GitHub에도 같은 공개키 등록하기</h3>
   <p>3단계의 클립보드 복사 명령어로 공개키를 복사한 뒤, GitHub 웹사이트의 <strong>Settings → SSH and GPG keys → New SSH key</strong>에 붙여 넣으면 <code>git push</code>할 때도 비밀번호나 토큰 없이 인증됩니다.</p>
   <div class="cb"><div class="cb-h"><span class="chip local">내 PC</span><span class="chip os">모든 OS</span></div><pre><code>ssh -T git@github.com
+<span class="c"># 처음이면 서버 확인 질문이 나옵니다 → yes</span>
 <span class="c"># "Hi 사용자명! You've successfully authenticated, but GitHub does not provide shell access."</span>
 <span class="c"># 위 문장이 나오면 성공입니다.</span></code></pre></div>
 
@@ -1610,7 +1638,7 @@ rsync -avz ./project/ myserver:~/project/</code></pre></div>
         <tr class="grp"><td colspan="3">만들기 · 등록</td></tr>
         <tr><td>키 만들기</td><td><code>ssh-keygen -t ed25519 -C "<span class="ph" data-ph="label">내기기이름</span>"</code></td><td><span class="chip local">내 PC</span></td></tr>
         <tr><td>공개키 내용 보기</td><td><code>cat ~/.ssh/id_ed25519.pub</code></td><td><span class="chip local">내 PC</span></td></tr>
-        <tr><td>공개키 클립보드 복사</td><td><code>pbcopy &lt; ~/.ssh/id_ed25519.pub</code></td><td><span class="chip local">내 PC</span></td></tr>
+        <tr><td>공개키 클립보드 복사 (macOS)</td><td><code>pbcopy &lt; ~/.ssh/id_ed25519.pub</code></td><td><span class="chip local">내 PC</span></td></tr>
         <tr><td>공개키 등록</td><td><code>ssh-copy-id <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></td><td><span class="chip local">내 PC</span></td></tr>
         <tr><td>접속</td><td><code>ssh <span class="ph" data-ph="user">사용자명</span>@<span class="ph" data-ph="host">IP주소</span></code></td><td><span class="chip local">내 PC</span></td></tr>
         <tr class="grp"><td colspan="3">확인 · 관리</td></tr>
@@ -1669,6 +1697,7 @@ chmod 600 ~/.ssh/authorized_keys</code></td><td><span class="chip server">서버
       </tbody>
     </table>
   </div>
+  <p class="small">SSH가 실제로 거부하는 것은 <strong>그룹이나 다른 사람에게 쓰기 권한</strong>이 있는 경우입니다 (예: 664, 666, 777). 개인키만은 다른 사람이 읽을 수만 있어도(644) 거부됩니다. 위 표의 값으로 맞춰 두면 어느 경우에도 문제가 없습니다.</p>
 </section>
 
 </main>
